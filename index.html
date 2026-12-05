@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Gallery</title>
+<style>
+:root{
+  --bg:#0b0d12; --s1:#141821; --s2:#1c2230; --tx:#f2f4f8; --mu:#8a93a6;
+  --P1:#4f8cff; --P2:#7a5cff; --W1:#ffa23c; --W2:#ff6a3c; --ok:#22d3a6;
+  --spring:cubic-bezier(.34,1.56,.64,1); --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.hidden{display:none!important}
+.layer{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);display:flex;flex-direction:column}
+
+/* ---------- home ---------- */
+#home{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column}
+.top{padding:18px 18px 6px;display:flex;align-items:baseline;justify-content:space-between}
+.top h1{font-size:26px;font-weight:800;letter-spacing:.2px}
+.top span{color:var(--mu);font-size:13px}
+.navrow{display:flex;align-items:center;gap:12px;padding:10px 14px 14px}
+.usbb{width:46px;height:46px;border-radius:50%;flex:none;background:var(--s2);font-size:11px;font-weight:800;color:var(--ok);letter-spacing:.3px;box-shadow:0 0 0 3px rgba(34,211,166,.18),0 6px 16px rgba(0,0,0,.45);transition:transform .25s var(--spring)}
+.usbb:active{transform:scale(.88)}
+.chips{display:flex;gap:8px;padding:0 14px 10px}
+.chips button{padding:7px 14px;border-radius:16px;background:var(--s1);color:var(--mu);font-size:13px;font-weight:700}
+.chips button.on{background:var(--ok);color:#04130e}
+.cp{position:absolute;right:5px;bottom:5px;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#04130e;font-size:12px;font-weight:900;font-style:normal;display:grid;place-items:center}
+.act.neu{flex:none;width:100px;background:#3a4256;color:#e8ecf5;font-size:14px}
+.ind.N{left:50%;top:auto;bottom:90px;margin-left:-60px;background:rgba(120,130,150,.92);transform:none;width:120px;text-align:center}
+#usb{z-index:18;transition:transform .45s var(--ease);visibility:hidden;transform:translateY(100%)}
+.ucard{margin:4px 14px 8px;padding:14px 16px;border-radius:20px;background:var(--s1);line-height:1.5}
+.ucard b{font-size:17px}.ucard div{color:var(--mu);font-size:13px}
+.uprog{margin:0 14px 8px;padding:10px 14px;border-radius:16px;background:var(--s2);font-size:13px;font-weight:700}
+.uprog i{display:block;height:5px;border-radius:3px;background:var(--ok);margin-top:7px;width:0;transition:width .3s}
+.uact{display:flex;gap:8px;padding:8px 14px 16px}
+.uact .btn{flex:1;margin:0;text-align:center;font-size:14px;padding:13px 6px}
+.big{flex:1;height:78px;border-radius:30px;font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.45);transition:transform .25s var(--spring)}
+.big:active{transform:scale(.94)}
+.big small{font-size:12px;font-weight:600;opacity:.85;margin-top:2px}
+.big.P{background:linear-gradient(135deg,var(--P1),var(--P2))}
+.big.W{background:linear-gradient(135deg,var(--W1),var(--W2))}
+.plus{width:54px;height:54px;border-radius:50%;flex:none;background:#fff;color:#0b0d12;display:grid;place-items:center;box-shadow:0 0 0 4px rgba(34,211,166,.28),0 8px 20px rgba(0,0,0,.5);transition:transform .25s var(--spring)}
+.plus:active{transform:scale(.88)}
+.plus svg{width:26px;height:26px}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.cell{position:relative;aspect-ratio:1;background:var(--s1);overflow:hidden;display:block;width:100%}
+.cell img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.cell img.ok{opacity:1}
+.vb{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.6);border-radius:10px;padding:2px 7px 2px 6px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px}
+.vb:before{content:"";border-left:7px solid #fff;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.dot{position:absolute;right:5px;top:5px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.dot.P{background:var(--P1)} .dot.W{background:var(--W1)}
+.cell.cover:after{content:"COVER";position:absolute;left:5px;top:5px;background:var(--ok);color:#04130e;font-size:10px;font-weight:800;border-radius:8px;padding:1px 6px}
+.empty{padding:50px 24px;text-align:center;color:var(--mu);line-height:1.5}
+.sent{height:1px}
+.perm{margin:30px 20px;padding:24px;border-radius:24px;background:var(--s1);text-align:center;line-height:1.5}
+.perm h2{font-size:19px;margin-bottom:8px}
+.perm p{color:var(--mu);font-size:14px;margin-bottom:16px}
+.btn{display:inline-block;padding:13px 22px;border-radius:18px;background:var(--ok);color:#04130e;font-weight:800;margin:4px}
+.btn.alt{background:var(--s2);color:var(--tx)}
+.btn.danger{background:#ff5470;color:#fff}
+
+/* ---------- all (swipe) ---------- */
+#all{z-index:20;clip-path:circle(0 at 50% 50%);will-change:clip-path;visibility:hidden}
+#all .bar,.bar{display:flex;align-items:center;gap:8px;padding:12px 12px 6px}
+.ib{width:42px;height:42px;border-radius:50%;background:var(--s1);display:grid;place-items:center;flex:none;transition:transform .2s var(--spring)}
+.ib:active{transform:scale(.9)}
+.ib svg{width:22px;height:22px}
+.bar .ttl{flex:1;text-align:center;font-weight:800;font-size:16px}
+.bar .ttl small{display:block;font-weight:600;color:var(--mu);font-size:12px;margin-top:1px}
+.undo{height:42px;padding:0 16px;border-radius:21px;background:var(--s1);font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;transition:opacity .2s,transform .2s var(--spring)}
+.undo:active{transform:scale(.92)}
+.undo[disabled]{opacity:.35}
+.stage{position:relative;flex:1;margin:6px 14px;touch-action:none}
+.card{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:26px;overflow:hidden;background:var(--s1);box-shadow:0 14px 34px rgba(0,0,0,.55);will-change:transform}
+.card img{width:100%;height:100%;object-fit:contain;background:#05070a;pointer-events:none;display:block}
+.card.next{transform:scale(.93) translateY(10px);opacity:.55}
+.card .meta{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.7));font-size:12px;color:#dfe4ee;display:flex;justify-content:space-between;pointer-events:none}
+.card .play{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.card .play:before{content:"";margin-left:5px;border-left:22px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent}
+.ind{position:absolute;top:34px;padding:10px 18px;border-radius:18px;font-weight:900;letter-spacing:1px;font-size:18px;opacity:0;pointer-events:none;z-index:5;border:3px solid #fff}
+.ind.L{left:14px;background:rgba(79,140,255,.85);transform:rotate(-8deg)}
+.ind.R{right:14px;background:rgba(255,130,50,.88);transform:rotate(8deg)}
+.edge{position:absolute;top:0;bottom:0;width:70px;opacity:0;pointer-events:none;z-index:4}
+.edge.L{left:0;background:linear-gradient(90deg,rgba(79,140,255,.55),transparent)}
+.edge.R{right:0;background:linear-gradient(270deg,rgba(255,130,50,.55),transparent)}
+.acts{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 18px;gap:10px}
+.act{flex:1;height:54px;border-radius:27px;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .2s var(--spring)}
+.act:active{transform:scale(.93)}
+.act.P{background:linear-gradient(135deg,var(--P1),var(--P2))}
+.act.W{background:linear-gradient(135deg,var(--W1),var(--W2))}
+.act.skip{flex:none;width:76px;background:var(--s1);color:var(--mu);font-size:13px}
+.done{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;text-align:center;padding:30px;line-height:1.6}
+.done h2{font-size:24px;margin-bottom:8px}
+.done p{color:var(--mu);margin-bottom:18px}
+
+/* ---------- album picker ---------- */
+#picker{z-index:70;transition:transform .42s var(--ease);transform:translateX(100%);visibility:hidden}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:6px 16px 16px}
+.tile{display:block;text-align:left;width:100%;animation:pop .45s var(--spring) both}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
+.tile .cv{aspect-ratio:1;border-radius:20px;overflow:hidden;background:var(--s2);display:grid;place-items:center}
+.tile .cv img{width:100%;height:100%;object-fit:cover}
+.tile .cv svg{width:44px;height:44px;opacity:.5}
+.tile.new .cv{background:transparent;border:2px dashed var(--mu);color:var(--mu)}
+.tile.new .cv svg{opacity:1;width:38px;height:38px}
+.tile .nm{margin-top:7px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .ct{color:var(--mu);font-size:12px}
+.foot{padding:10px 16px 18px}
+.foot .btn{display:block;text-align:center;margin:0;width:100%;background:var(--s2);color:var(--tx)}
+
+/* ---------- category screen ---------- */
+#cat{z-index:30;transition:transform .45s var(--ease);visibility:hidden}
+#cat .hd{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.dock{background:var(--s1);border-top-left-radius:24px;border-top-right-radius:24px;padding:10px 0 12px;box-shadow:0 -8px 24px rgba(0,0,0,.4)}
+.dock h3{font-size:13px;color:var(--mu);padding:0 16px 8px;display:flex;justify-content:space-between}
+.hs{display:flex;gap:12px;overflow-x:auto;padding:5px 16px 2px;scrollbar-width:none}
+.hs::-webkit-scrollbar{display:none}
+.hs .tile{width:84px;flex:none;animation:none}
+.hs .tile .cv{border-radius:16px}
+.hs .tile.on .cv{outline:3px solid var(--ok)}
+.hs .tile .nm{font-size:12px}
+
+/* ---------- viewer / modal ---------- */
+#viewer{z-index:60;background:#000;opacity:0;transition:opacity .25s;visibility:hidden}
+#viewer .vimg{flex:1;position:relative;display:grid;place-items:center;min-height:0}
+#viewer img{max-width:100%;max-height:100%;object-fit:contain}
+#viewer .nav{position:absolute;top:50%;width:46px;height:70px;margin-top:-35px;background:rgba(0,0,0,.35);font-size:28px;display:grid;place-items:center}
+#viewer .nav.l{left:0;border-radius:0 16px 16px 0}
+#viewer .nav.r{right:0;border-radius:16px 0 0 16px}
+#viewer .vact{display:flex;gap:10px;padding:10px 16px 18px;justify-content:center}
+#viewer .vact .btn{flex:1;margin:0;text-align:center;font-size:14px;padding:12px 8px}
+#modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:end center;opacity:0;transition:opacity .2s;visibility:hidden}
+#modal .box{width:100%;max-width:520px;background:var(--s1);border-radius:26px 26px 0 0;padding:20px 18px 22px;transform:translateY(40px);transition:transform .35s var(--spring)}
+#modal.show{opacity:1}
+#modal.show .box{transform:none}
+#modal h3{font-size:17px;margin-bottom:12px}
+#modal p{color:var(--mu);margin-bottom:14px;line-height:1.45;font-size:14px}
+#modal input{width:100%;padding:14px 16px;border-radius:16px;border:2px solid var(--s2);background:var(--bg);color:var(--tx);font:inherit;font-size:16px;margin-bottom:14px;user-select:text;-webkit-user-select:text;outline:none}
+#modal input:focus{border-color:var(--ok)}
+#modal .row{display:flex;gap:10px}
+#modal .row .btn{flex:1;margin:0;text-align:center}
+#modal .opt{display:block;width:100%;text-align:left;padding:15px 8px;font-size:16px;font-weight:600;border-bottom:1px solid var(--s2)}
+#modal .opt.red{color:#ff6b84}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#fff;color:#0b0d12;padding:10px 18px;border-radius:20px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:all .3s var(--spring);z-index:90;max-width:86%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+
+<div id="home">
+  <div class="top"><h1>Gallery</h1><div style="display:flex;align-items:center;gap:10px"><span id="total"></span><button id="upd" style="font-size:12px;font-weight:700;color:var(--ok);padding:5px 10px;border-radius:12px;background:var(--s1)">Update</button></div></div>
+  <div class="navrow">
+    <button class="big P" id="bP">Personal<small id="nP"></small></button>
+    <button class="plus" id="bAll" aria-label="All"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="big W" id="bW">Work<small id="nW"></small></button>
+    <button class="usbb" id="bUsb" aria-label="USB">USB</button>
+  </div>
+  <div class="chips" id="hChips"><button data-h="P">Personal</button><button data-h="A">All newest</button></div>
+  <div class="scroll" id="homeScroll"><div id="homeGrid" class="grid"></div></div>
+</div>
+
+<div id="all" class="layer">
+  <div class="bar">
+    <button class="ib" id="allClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ttl">Sort photos<small id="left"></small></div>
+    <button class="undo" id="undo" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Undo</button>
+  </div>
+  <div class="stage" id="stage">
+    <div class="card next" id="cardN"><img id="imgN" alt=""></div>
+    <div class="card" id="card">
+      <img id="img" alt="">
+      <div class="play hidden" id="play"></div>
+      <div class="meta"><span id="mName"></span><span id="mDate"></span></div>
+    </div>
+    <div class="edge L" id="edgeL"></div><div class="edge R" id="edgeR"></div>
+    <div class="ind N" id="indN">NEUTRAL</div><div class="ind L" id="indL">PERSONAL</div><div class="ind R" id="indR">WORK</div>
+    <div class="done hidden" id="done"><div><h2>All reviewed</h2><p>Every photo and video has a home.</p><button class="btn" id="doneBtn">Back to gallery</button></div></div>
+  </div>
+  <div class="acts">
+    <button class="act P" id="aP">&larr; Personal</button>
+    <button class="act neu" id="aNeu">Neutral</button>
+    <button class="act W" id="aW">Work &rarr;</button>
+  </div>
+</div>
+
+<div id="usb" class="layer">
+  <div class="bar">
+    <button class="ib" id="uBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl" id="uTitle">USB drive</div>
+    <button class="ib" id="uMenu" aria-label="USB options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  </div>
+  <div id="uTop"></div>
+  <div class="uprog hidden" id="uProg"><span id="uProgT"></span><i id="uProgB"></i></div>
+  <div class="chips hidden" id="uTabs"></div>
+  <div class="scroll" id="uScroll"><div id="uGrid" class="grid"></div></div>
+  <div class="uact hidden" id="uAct"></div>
+</div>
+
+<div id="picker" class="layer">
+  <div class="bar">
+    <button class="ib" id="pBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl" id="pTitle">Choose album</div><div style="width:42px"></div>
+  </div>
+  <div class="scroll"><div class="pgrid" id="pGrid"></div></div>
+  <div class="foot"><button class="btn" id="pSkip">No album</button></div>
+</div>
+
+<div id="cat" class="layer">
+  <div class="bar">
+    <button class="ib" id="cBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl" id="cTitle"></div>
+    <button class="ib" id="cMenu" aria-label="Album options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  </div>
+  <div class="scroll" id="cScroll"><div id="cGrid" class="grid"></div></div>
+  <div class="dock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div>
+</div>
+
+<div id="viewer" class="layer">
+  <div class="bar">
+    <button class="ib" id="vClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ttl" id="vTitle"></div><div style="width:42px"></div>
+  </div>
+  <div class="vimg"><img id="vImg" alt=""><button class="nav l" id="vPrev">&lsaquo;</button><button class="nav r" id="vNext">&rsaquo;</button><div class="play hidden" id="vPlay" style="cursor:pointer"></div></div>
+  <div class="vact" id="vAct"></div>
+</div>
+
+<div id="modal"><div class="box" id="mBox"></div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const NAME={P:'Personal',W:'Work'};
+const FOLDER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
+const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+
+let items=[], map=new Map(), S={assign:{},albums:[]};
+S.exp={};
+try{const s=JSON.parse(Android.loadState());if(s&&typeof s==='object'){S.assign=s.assign||{};S.albums=s.albums||[];S.exp=s.exp||{}}}catch(e){}
+function save(){try{Android.saveState(JSON.stringify(S))}catch(e){}}
+const uid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const src=(it,s)=>'/i?u='+encodeURIComponent(it.k)+'&v='+it.v+'&s='+(s||'t');
+const dur=ms=>{const t=Math.round(ms/1000),m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1900)}
+function assigned(c,album){return items.filter(it=>{const a=S.assign[it.k];return a&&a.c===c&&(album===undefined||(album===null?!a.a:a.a===album))})}
+function albumsOf(c){return S.albums.filter(a=>a.c===c)}
+function albumItems(id){return items.filter(it=>{const a=S.assign[it.k];return a&&a.a===id})}
+function coverOf(a){
+  if(a.cover&&map.has(a.cover)&&S.assign[a.cover]&&S.assign[a.cover].a===a.id)return map.get(a.cover);
+  return albumItems(a.id)[0]||null;
+}
+
+/* ---------- grid ---------- */
+function grid(box,list,tap,opts){
+  opts=opts||{};
+  if(box._io){box._io.disconnect();box._io=null}
+  box.innerHTML='';
+  let n=0;const CH=90;const sent=el('div','sent');sent.style.gridColumn='1/-1';
+  const root=box.parentElement;
+  const io=new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{root:root,rootMargin:'900px'});
+  box._io=io;
+  function more(){
+    const frag=document.createDocumentFragment();
+    const end=Math.min(list.length,n+CH);
+    for(;n<end;n++){
+      const it=list[n],i=n;
+      const b=el('button','cell');
+      if(opts.cover&&opts.cover===it.k)b.classList.add('cover');
+      const im=new Image();im.decoding='async';im.loading='lazy';im.alt='';
+      im.onload=()=>im.classList.add('ok');im.onerror=()=>im.classList.add('ok');
+      im.src=src(it,'t');b.appendChild(im);
+      if(it.v)b.appendChild(el('span','vb',it.du?dur(it.du):'Video'));
+      if(S.exp[it.k])b.appendChild(el('i','cp','\u2713'));
+      if(opts.dots&&S.assign[it.k])b.appendChild(el('i','dot '+S.assign[it.k].c));
+      b.onclick=()=>tap(it,i);
+      frag.appendChild(b);
+    }
+    box.insertBefore(frag,sent);
+    io.unobserve(sent);if(n<list.length)io.observe(sent);
+  }
+  box.appendChild(sent);
+  more();
+}
+
+/* ---------- home ---------- */
+function renderHome(){
+  const p=assigned('P').length,w=assigned('W').length;
+  $('#nP').textContent=p+(p===1?' item':' items');
+  $('#nW').textContent=w+(w===1?' item':' items');
+  $('#total').textContent=items.length+' items';
+  const box=$('#homeGrid');
+  if(!items.length){
+    if(box._io){box._io.disconnect();box._io=null}
+    let ok=true;try{ok=Android.hasPerm()}catch(e){}
+    box.style.display='block';
+    box.innerHTML=ok?'<div class="empty">No photos or videos found on this device yet.<div style="margin-top:14px"><button class="btn alt" id="pk1">Choose photos</button></div></div>'
+      :'<div class="perm"><h2>Allow access to your photos</h2><p>Gallery needs permission to show the photos and videos on your phone. Your originals are never moved, copied or deleted.</p><button class="btn" id="pk2">Allow access</button><button class="btn alt" id="pk3">Choose photos instead</button></div>';
+    const a=$('#pk2');if(a)a.onclick=()=>Android.requestPerm();
+    const b=$('#pk3')||$('#pk1');if(b)b.onclick=()=>Android.pickFiles();
+    return;
+  }
+  box.style.display='';
+  let list=items,m=H.m;
+  if(m==='P'){const pl=assigned('P');if(pl.length)list=pl;else m='A'}
+  document.querySelectorAll('#hChips button').forEach(b=>b.classList.toggle('on',b.dataset.h===m));
+  grid(box,list,(it,i)=>openViewer(list,i,{home:true}),{dots:true});
+}
+const H={m:'P'};
+document.querySelectorAll('#hChips button').forEach(b=>b.onclick=()=>{H.m=b.dataset.h;renderHome();$('#homeScroll').scrollTop=0});
+window.reloadMedia=function(){
+  try{items=JSON.parse(Android.getMedia())}catch(e){items=[]}
+  map=new Map(items.map(i=>[i.k,i]));
+  renderHome();
+  if(!$('#cat').classList.contains('hidden')&&cat.open)renderCat();
+};
+
+/* ---------- modal helpers ---------- */
+let modalOpen=false;
+function showModal(html){const m=$('#modal');$('#mBox').innerHTML=html;m.style.visibility='visible';requestAnimationFrame(()=>m.classList.add('show'));modalOpen=true}
+function hideModal(){const m=$('#modal');m.classList.remove('show');modalOpen=false;setTimeout(()=>{if(!modalOpen)m.style.visibility='hidden'},220)}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')hideModal()});
+function askText(title,init,ok,cb){
+  showModal('<h3></h3><input id="mi" maxlength="40" placeholder="Album name" autocomplete="off"><div class="row"><button class="btn alt" id="mx">Cancel</button><button class="btn" id="mo"></button></div>');
+  $('#mBox h3').textContent=title;$('#mo').textContent=ok;
+  const i=$('#mi');i.value=init||'';setTimeout(()=>{i.focus();i.select()},250);
+  const go=()=>{const v=i.value.trim();if(!v){i.focus();return}hideModal();cb(v)};
+  $('#mo').onclick=go;$('#mx').onclick=hideModal;i.onkeydown=e=>{if(e.key==='Enter')go()};
+}
+function confirmBox(title,msg,ok,cb){
+  showModal('<h3></h3><p></p><div class="row"><button class="btn alt" id="mx">Cancel</button><button class="btn danger" id="mo"></button></div>');
+  $('#mBox h3').textContent=title;$('#mBox p').textContent=msg;$('#mo').textContent=ok;
+  $('#mo').onclick=()=>{hideModal();cb()};$('#mx').onclick=hideModal;
+}
+function sheet(title,opts){
+  showModal('<h3></h3>');
+  $('#mBox h3').textContent=title;
+  opts.forEach(o=>{const b=el('button','opt'+(o[2]?' red':''));b.textContent=o[0];b.onclick=()=>{hideModal();setTimeout(o[1],120)};$('#mBox').appendChild(b)});
+  const c=el('button','opt');c.textContent='Cancel';c.style.color='var(--mu)';c.onclick=hideModal;$('#mBox').appendChild(c);
+}
+
+/* ---------- albums ---------- */
+function newAlbum(c,cb){
+  askText('New '+NAME[c]+' album','','Create',name=>{
+    const a={id:uid(),c:c,name:name,cover:null};S.albums.push(a);save();cb(a);
+  });
+}
+function albumTile(a,onTap,onHold){
+  const t=el('button','tile');const cv=el('div','cv');const it=coverOf(a);
+  if(it){const im=new Image();im.src=src(it,'t');im.alt='';cv.appendChild(im)}else cv.innerHTML=FOLDER;
+  t.appendChild(cv);const n=el('div','nm');n.textContent=a.name;t.appendChild(n);
+  t.appendChild(el('div','ct',albumItems(a.id).length+(albumItems(a.id).length===1?' item':' items')));
+  t.onclick=onTap;
+  if(onHold){let h;const clr=()=>clearTimeout(h);
+    t.addEventListener('touchstart',()=>{h=setTimeout(()=>{t._held=1;onHold()},550)},{passive:true});
+    ['touchend','touchmove','touchcancel'].forEach(ev=>t.addEventListener(ev,clr,{passive:true}));
+    t.onclick=()=>{if(t._held){t._held=0;return}onTap()};
+  }
+  return t;
+}
+function albumMenu(a){
+  sheet(a.name,[
+    ['Rename album',()=>askText('Rename album',a.name,'Save',v=>{a.name=v;save();renderCat();toast('Renamed')})],
+    ['Change cover photo',()=>{
+      if(!albumItems(a.id).length){toast('Add photos to this album first');return}
+      cat.pickCover=true;cat.album=a.id;renderCat();toast('Tap a photo to use as cover')}],
+    ['Delete album',()=>confirmBox('Delete "'+a.name+'"?','The photos stay in '+NAME[a.c]+'. Only the album is removed. Nothing is deleted from your phone.','Delete',()=>{
+      S.albums=S.albums.filter(x=>x.id!==a.id);
+      Object.keys(S.assign).forEach(k=>{if(S.assign[k].a===a.id)S.assign[k].a=null});
+      save();if(cat.album===a.id)cat.album=null;renderCat();renderHome();toast('Album deleted')}),true]
+  ]);
+}
+
+/* picker (slide in) */
+let pk=null;
+function openPicker(c,onPick,onCancel){
+  pk={c:c,onPick:onPick,onCancel:onCancel};
+  const p=$('#picker');
+  $('#pTitle').textContent='Choose '+NAME[c]+' album';
+  $('#pSkip').textContent='No album, just '+NAME[c];
+  const g=$('#pGrid');g.innerHTML='';
+  const nw=el('button','tile new');nw.innerHTML='<div class="cv">'+PLUS+'</div><div class="nm">New Album</div><div class="ct">&nbsp;</div>';
+  nw.onclick=()=>newAlbum(c,a=>finishPick(a.id));g.appendChild(nw);
+  albumsOf(c).forEach((a,i)=>{const t=albumTile(a,()=>finishPick(a.id));t.style.animationDelay=(i*40+40)+'ms';g.appendChild(t)});
+  const from=c==='P'?'-100%':'100%';
+  p.style.transition='none';p.style.transform='translateX('+from+')';p.style.visibility='visible';p.offsetHeight;
+  p.style.transition='';p.style.transform='translateX(0)';pk.from=from;
+}
+function closePicker(cb){
+  const p=$('#picker');if(!pk)return;const from=pk.from;
+  p.style.transform='translateX('+from+')';
+  setTimeout(()=>{p.style.visibility='hidden';if(cb)cb()},300);
+}
+function finishPick(aid){const f=pk&&pk.onPick;if(!f)return;const pp=pk;pk=null;pp.onPick(aid);pk=pp;closePicker(()=>{pk=null})}
+$('#pSkip').onclick=()=>finishPick(null);
+function cancelPick(){if(!pk)return;const f=pk.onCancel;const pp=pk;closePicker(()=>{pk=null});if(f)f()}
+$('#pBack').onclick=cancelPick;
+
+/* ---------- category screen ---------- */
+const cat={open:false,c:'P',album:null,pickCover:false};
+function renderCat(){
+  const c=cat.c,col=c==='P'?'var(--P1)':'var(--W1)';
+  const al=cat.album?S.albums.find(a=>a.id===cat.album):null;
+  if(cat.album&&!al)cat.album=null;
+  const list=cat.album?albumItems(cat.album):assigned(c);
+  $('#cTitle').innerHTML='<span class="hd" style="background:'+col+'"></span><span id="cT"></span><small>'+list.length+' item'+(list.length===1?'':'s')+'</small>';
+  $('#cT').textContent=al?NAME[c]+' / '+al.name:NAME[c];
+  $('#cMenu').style.visibility=al?'visible':'hidden';
+  const box=$('#cGrid');
+  if(!list.length){
+    if(box._io){box._io.disconnect();box._io=null}
+    box.style.display='block';
+    box.innerHTML='<div class="empty">Nothing here yet.<br>Swipe photos with the + button to fill '+(al?'this album':'your '+NAME[c]+' gallery')+'.</div>';
+  }else{
+    box.style.display='';
+    grid(box,list,(it,i)=>{
+      if(cat.pickCover&&al){al.cover=it.k;save();cat.pickCover=false;renderCat();toast('Cover updated');return}
+      openViewer(list,i,{c:c});
+    },{cover:al&&al.cover});
+  }
+  $('#dockT').textContent=NAME[c]+' albums';
+  const row=$('#dockRow');row.innerHTML='';
+  const nw=el('button','tile new');nw.innerHTML='<div class="cv">'+PLUS+'</div><div class="nm">New</div>';
+  nw.onclick=()=>newAlbum(c,a=>{cat.album=a.id;renderCat();renderHome()});row.appendChild(nw);
+  albumsOf(c).forEach(a=>{
+    const t=albumTile(a,()=>{cat.album=cat.album===a.id?null:a.id;cat.pickCover=false;renderCat()},()=>albumMenu(a));
+    if(cat.album===a.id)t.classList.add('on');row.appendChild(t);
+  });
+}
+function openCat(c){
+  cat.c=c;cat.album=null;cat.pickCover=false;cat.open=true;
+  const L=$('#cat');renderCat();
+  L.style.transition='none';L.style.transform='translateX('+(c==='P'?'-100%':'100%')+')';L.style.visibility='visible';L.offsetHeight;
+  L.style.transition='';L.style.transform='translateX(0)';
+}
+function closeCat(){
+  if(cat.album){cat.album=null;cat.pickCover=false;renderCat();return}
+  const L=$('#cat');L.style.transform='translateX('+(cat.c==='P'?'-100%':'100%')+')';cat.open=false;
+  setTimeout(()=>{if(!cat.open)L.style.visibility='hidden'},450);renderHome();
+}
+$('#bP').onclick=()=>openCat('P');$('#bW').onclick=()=>openCat('W');
+$('#cBack').onclick=closeCat;
+$('#cMenu').onclick=()=>{const a=S.albums.find(x=>x.id===cat.album);if(a)albumMenu(a)};
+
+/* ---------- viewer ---------- */
+const V={list:[],i:0,opt:{}};
+function openViewer(list,i,opt){V.list=list;V.i=i;V.opt=opt||{};const v=$('#viewer');v.style.visibility='visible';v.offsetHeight;v.style.opacity=1;showV()}
+function closeViewer(){const v=$('#viewer');v.style.opacity=0;setTimeout(()=>{if(v.style.opacity==='0')v.style.visibility='hidden'},260);if(V.opt.home)renderHome();else if(V.opt.usb)renderUsb();else if(cat.open)renderCat()}
+function showV(){
+  const it=V.list[V.i];if(!it){closeViewer();return}
+  $('#vImg').src=src(it,'b');
+  $('#vPlay').classList.toggle('hidden',!it.v);
+  const a=S.assign[it.k];
+  $('#vTitle').textContent=(V.i+1)+' / '+V.list.length;
+  $('#vPrev').style.visibility=V.i>0?'visible':'hidden';
+  $('#vNext').style.visibility=V.i<V.list.length-1?'visible':'hidden';
+  const act=$('#vAct');act.innerHTML='';
+  if(a){
+    const al=a.a&&S.albums.find(x=>x.id===a.a);
+    const m=el('button','btn alt');m.textContent=(al?al.name:'No album')+' \u00b7 Change';
+    m.onclick=()=>openPicker(a.c,aid=>{S.assign[it.k].a=aid;save();showV();toast('Album updated')},null);
+    const r=el('button','btn alt');r.textContent='Remove from '+NAME[a.c];
+    r.onclick=()=>{delete S.assign[it.k];save();
+      if(V.opt.c){V.list=V.list.filter(x=>x.k!==it.k);if(V.i>=V.list.length)V.i=V.list.length-1}
+      toast('Moved back to unsorted');showV()};
+    act.appendChild(m);act.appendChild(r);
+  }else{
+    const t=el('div');t.style.cssText='color:var(--mu);font-size:13px';t.textContent='Not sorted yet';act.appendChild(t);
+  }
+}
+$('#vClose').onclick=closeViewer;
+$('#vPrev').onclick=()=>{if(V.i>0){V.i--;showV()}};
+$('#vNext').onclick=()=>{if(V.i<V.list.length-1){V.i++;showV()}};
+$('#vPlay').onclick=()=>{const it=V.list[V.i];if(it)Android.openExternal(it.k,true)};
+
+/* ---------- ALL: expansion + swipe ---------- */
+const A={q:[],hist:[],locked:false,open:false,drag:null};
+const card=$('#card'),cardN=$('#cardN'),stage=$('#stage');
+function updLeft(){
+  $('#left').textContent=A.q.length?A.q.length+' to review':'';
+  $('#undo').disabled=!A.hist.length;
+}
+function setCard(){
+  const it=A.q[0],nx=A.q[1];
+  $('#done').classList.toggle('hidden',!!it);
+  card.style.display=it?'':'none';cardN.style.display=nx?'':'none';
+  if(it){
+    $('#img').src=src(it,'b');$('#play').classList.toggle('hidden',!it.v);
+    $('#mName').textContent=it.n||'';
+    $('#mDate').textContent=new Date(it.d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+  }
+  if(nx)$('#imgN').src=src(nx,'b');
+  for(let i=2;i<4;i++)if(A.q[i]){const p=new Image();p.src=src(A.q[i],'b')}
+  updLeft();
+}
+function resetInd(){['#indN','#indL','#indR','#edgeL','#edgeR'].forEach(s=>{$(s).style.transition='opacity .25s';$(s).style.opacity=0})}
+function enter(fromDx){
+  card.style.transition='none';
+  card.style.transform=fromDx?'translate('+fromDx+'px,0) rotate('+(fromDx>0?10:-10)+'deg)':'translateY(46px) scale(.95)';
+  card.style.opacity=0;card.offsetHeight;
+  card.style.transition='transform .55s var(--spring),opacity .3s';card.style.transform='none';card.style.opacity=1;
+  cardN.style.transition='none';cardN.style.opacity=0;cardN.offsetHeight;cardN.style.transition='opacity .5s .15s';cardN.style.opacity=.55;
+  setTimeout(()=>{A.locked=false},320);
+}
+function openAll(list,orig){
+  if(A.open)return;A.open=true;
+  A.q=(list||items).filter(it=>!S.assign[it.k]);A.hist=[];A.locked=false;
+  const L=$('#all'),b=(orig||$('#bAll')).getBoundingClientRect();
+  const x=b.left+b.width/2,y=b.top+b.height/2;
+  const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+20;
+  L.dataset.x=x;L.dataset.y=y;
+  L.style.visibility='visible';L.style.transition='none';L.style.clipPath='circle(27px at '+x+'px '+y+'px)';L.offsetHeight;
+  if(!orig){$('#bAll').style.transition='transform .6s var(--ease)';$('#bAll').style.transform='rotate(135deg) scale(.8)'}
+  L.style.transition='clip-path .65s cubic-bezier(.65,0,.2,1)';L.style.clipPath='circle('+r+'px at '+x+'px '+y+'px)';
+  setCard();resetInd();
+  card.style.transition='none';card.style.opacity=0;card.style.transform='scale(.85)';card.offsetHeight;
+  setTimeout(()=>{card.style.transition='transform .6s var(--spring),opacity .4s';card.style.opacity=1;card.style.transform='none'},300);
+}
+function closeAll(){
+  if(!A.open||A.locked&&0)return;
+  if(pk)return;
+  const L=$('#all'),x=L.dataset.x,y=L.dataset.y;
+  card.style.transition='transform .3s,opacity .25s';card.style.opacity=0;card.style.transform='scale(.9)';
+  L.style.transition='clip-path .55s cubic-bezier(.65,0,.2,1)';L.style.clipPath='circle(27px at '+x+'px '+y+'px)';
+  $('#bAll').style.transform='';
+  renderHome();if(U.open)renderUsb();
+  setTimeout(()=>{L.style.transition='clip-path .25s';L.style.clipPath='circle(0px at '+x+'px '+y+'px)'},540);
+  setTimeout(()=>{L.style.visibility='hidden';A.open=false},800);
+}
+$('#bAll').onclick=()=>openAll();$('#allClose').onclick=closeAll;$('#doneBtn').onclick=closeAll;
+
+function showInd(c,v){const i=$(c==='P'?'#indL':'#indR'),e=$(c==='P'?'#edgeL':'#edgeR');i.style.transition=e.style.transition='opacity .12s';i.style.opacity=e.style.opacity=v}
+function commit(c){
+  if(A.locked||!A.q.length||pk)return;A.locked=true;
+  const it=A.q[0],dir=c==='P'?-1:1;
+  showInd(c,1);
+  card.style.transition='transform .36s cubic-bezier(.5,0,.9,.45),opacity .36s .1s';
+  card.style.transform='translate('+(dir*innerWidth*1.25)+'px,-24px) rotate('+(dir*20)+'deg)';card.style.opacity=0;
+  setTimeout(()=>{
+    openPicker(c,aid=>{
+      S.assign[it.k]={c:c,a:aid||null,t:Date.now()};save();
+      A.hist.push({k:it.k,dir:dir});A.q.shift();
+      resetInd();setCard();enter(0);
+      const al=aid&&S.albums.find(a=>a.id===aid);
+      toast('Saved to '+NAME[c]+(al?' / '+al.name:''));
+    },()=>{
+      resetInd();
+      card.style.transition='none';card.style.transform='translate('+(dir*innerWidth*1.1)+'px,0)';card.style.opacity=1;card.offsetHeight;
+      card.style.transition='transform .6s var(--spring)';card.style.transform='none';
+      setTimeout(()=>{A.locked=false},350);
+    });
+  },240);
+}
+function undo(){
+  if(A.locked||!A.hist.length)return;
+  const h=A.hist.pop();delete S.assign[h.k];save();
+  const it=map.get(h.k);if(it)A.q.unshift(it);
+  A.locked=true;setCard();enter(h.dir*innerWidth*.9);toast('Undone');
+}
+$('#undo').onclick=undo;
+$('#aP').onclick=()=>commit('P');$('#aW').onclick=()=>commit('W');
+function neutral(){
+  if(A.locked||!A.q.length||pk)return;A.locked=true;const it=A.q[0];
+  const i=$('#indN');i.style.transition='opacity .12s';i.style.opacity=1;
+  card.style.transition='transform .38s cubic-bezier(.5,0,.9,.45),opacity .38s .08s';
+  card.style.transform='translate(0,-'+(innerHeight*.7)+'px) scale(.8)';card.style.opacity=0;
+  setTimeout(()=>{A.hist.push({k:it.k,dir:0,n:1});A.q.shift();resetInd();setCard();enter(0);toast('Left unsorted. Decide later.')},300);
+}
+$('#aNeu').onclick=neutral;
+
+stage.addEventListener('pointerdown',e=>{
+  if(A.locked||!A.q.length||pk)return;
+  A.drag={x:e.clientX,y:e.clientY,t:performance.now(),dx:0,v:0,lx:e.clientX,lt:performance.now()};
+  try{stage.setPointerCapture(e.pointerId)}catch(_){}
+  card.style.transition='none';
+});
+stage.addEventListener('pointermove',e=>{
+  const d=A.drag;if(!d)return;
+  d.dx=e.clientX-d.x;d.dy=e.clientY-d.y;const dy=d.dy*.25;
+  const now=performance.now();const dt=now-d.lt;if(dt>0){d.v=(e.clientX-d.lx)/dt}d.lx=e.clientX;d.lt=now;
+  card.style.transform='translate('+d.dx+'px,'+dy+'px) rotate('+(d.dx/22)+'deg)';
+  const k=Math.min(1,Math.abs(d.dx)/110);
+  const up=d.dy<-20&&Math.abs(d.dy)>Math.abs(d.dx);
+  if(up){showInd(d.dx<0?'P':'W',0);showInd(d.dx<0?'W':'P',0);$('#indN').style.opacity=Math.min(1,-d.dy/110)}
+  else{$('#indN').style.opacity=0;showInd(d.dx<0?'P':'W',k);showInd(d.dx<0?'W':'P',0)}
+  cardN.style.transition='none';cardN.style.transform='scale('+(.93+.07*k)+') translateY('+(10-10*k)+'px)';cardN.style.opacity=.55+.45*k;
+});
+function endDrag(){
+  const d=A.drag;if(!d)return;A.drag=null;
+  cardN.style.transition='transform .4s,opacity .4s';cardN.style.transform='';cardN.style.opacity=.55;
+  if(d.dy<-110&&Math.abs(d.dy)>Math.abs(d.dx)*1.5)neutral();
+  else if(d.dx<-110||(d.dx<-30&&d.v<-.6))commit('P');
+  else if(d.dx>110||(d.dx>30&&d.v>.6))commit('W');
+  else{
+    resetInd();
+    if(Math.abs(d.dx)<6&&A.q[0]&&A.q[0].v){Android.openExternal(A.q[0].k,true)}
+    card.style.transition='transform .55s var(--spring)';card.style.transform='none';
+  }
+}
+stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
+
+/* ---------- USB ---------- */
+const U={open:false,hasTree:false,ok:false,info:null,media:[],tab:'U',scanning:false,busy:false};
+const fmt=b=>{if(b==null||b<0)return '?';const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return (i?b.toFixed(1):b)+' '+u[i]};
+function ulist(){return U.media.filter(it=>{const a=S.assign[it.k];return U.tab==='A'||(U.tab==='U'&&!a)||(a&&a.c===U.tab)})}
+function openUsb(){
+  U.open=true;
+  try{U.hasTree=Android.usbHasTree()}catch(e){U.hasTree=false}
+  const L=$('#usb');L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
+  L.style.transition='';L.style.transform='translateY(0)';
+  if(U.hasTree&&!U.media.length)startScan();else renderUsb();
+}
+function closeUsb(){
+  if(U.busy){toast('Wait for the copy to finish');return}
+  const L=$('#usb');L.style.transform='translateY(100%)';U.open=false;
+  setTimeout(()=>{if(!U.open)L.style.visibility='hidden'},470);renderHome();
+}
+function startScan(){U.scanning=true;renderUsb();try{Android.usbScan()}catch(e){U.scanning=false;U.ok=false;renderUsb()}}
+window.usbPicked=function(){U.hasTree=true;U.media=[];startScan()};
+window.usbScanDone=function(){
+  let r={ok:false};try{r=JSON.parse(Android.usbResult())}catch(e){}
+  U.scanning=false;U.ok=!!r.ok;U.info=r;U.media=r.media||[];
+  U.media.forEach(it=>map.set(it.k,it));
+  renderUsb();
+};
+function renderUsb(){
+  const top=$('#uTop'),tabs=$('#uTabs'),act=$('#uAct'),grid_=$('#uGrid');
+  $('#uMenu').style.visibility=U.hasTree?'visible':'hidden';
+  const msg=(h,btns)=>{tabs.classList.add('hidden');act.classList.add('hidden');if(grid_._io){grid_._io.disconnect();grid_._io=null}grid_.innerHTML='';top.innerHTML='<div class="perm">'+h+'</div>';btns.forEach(b=>{const e=el('button','btn'+(b[2]?' alt':''));e.textContent=b[0];e.onclick=b[1];top.firstChild.appendChild(e)})};
+  if(!U.hasTree){msg('<h2>Connect your USB drive</h2><p>1. Plug the pen drive into the phone (OTG).<br>2. Tap Choose USB.<br>3. In the list, open the menu and pick your USB drive, then tap Use this folder.</p>',[['Choose USB',()=>Android.usbPick()]]);return}
+  if(U.scanning){msg('<h2>Reading USB...</h2><p>Looking at the files on your drive. This can take a moment.</p>',[]);return}
+  if(!U.ok){msg('<h2>USB not found</h2><p>Plug the drive in, wait a few seconds, then try again.</p>',[['Try again',startScan],['Choose USB',()=>Android.usbPick(),1]]);return}
+  const i=U.info;
+  const nm=document.createElement('b');nm.textContent=i.name||'USB drive';
+  top.innerHTML='';const card=el('div','ucard');card.appendChild(nm);
+  const d1=el('div');d1.textContent=U.media.length+' photos & videos \u00b7 '+i.files+' files \u00b7 '+i.folders+' folders';
+  const d2=el('div');d2.textContent='Used by files: '+fmt(i.bytes)+(i.total>0?' \u00b7 Free: '+fmt(i.free)+' of '+fmt(i.total):'');
+  card.appendChild(d1);card.appendChild(d2);top.appendChild(card);
+  $('#uTitle').textContent='USB drive';
+  const cnt=t=>U.media.filter(it=>{const a=S.assign[it.k];return t==='A'||(t==='U'&&!a)||(a&&a.c===t)}).length;
+  tabs.classList.remove('hidden');tabs.innerHTML='';
+  [['U','Unsorted'],['P','Personal'],['W','Work'],['A','All']].forEach(t=>{const b=el('button',U.tab===t[0]?'on':'');b.textContent=t[1]+' '+cnt(t[0]);b.onclick=()=>{U.tab=t[0];renderUsb();$('#uScroll').scrollTop=0};tabs.appendChild(b)});
+  const list=ulist();
+  if(!list.length){if(grid_._io){grid_._io.disconnect();grid_._io=null}grid_.style.display='block';grid_.innerHTML='<div class="empty">Nothing here.</div>'}
+  else{grid_.style.display='';grid(grid_,list,(it,k)=>openViewer(list,k,{usb:true}),{dots:true})}
+  act.classList.remove('hidden');act.innerHTML='';
+  const todo=list.filter(it=>!S.exp[it.k]);
+  const sw=el('button','btn alt');sw.id='uSwipe';sw.textContent='Sort';
+  sw.onclick=()=>{const q=U.media.filter(it=>!S.assign[it.k]);if(!q.length){toast('Everything on the USB is sorted');return}openAll(U.media,sw)};
+  const cp=el('button','btn');cp.textContent=todo.length?'Copy '+todo.length+' to phone':'Nothing to copy';cp.disabled=!todo.length;cp.style.opacity=todo.length?1:.4;
+  cp.onclick=()=>confirmCopy(todo,false);
+  act.appendChild(sw);act.appendChild(cp);
+}
+function confirmCopy(list,move){
+  const n=list.length;if(!n)return;
+  if(move){
+    confirmBox('Move '+n+' file'+(n===1?'':'s')+' to phone?','Each file is copied to your phone first and checked. Only after that is it deleted from the USB. This cannot be undone.','Copy, then delete from USB',()=>runExport(list,true));
+  }else{
+    showModal('<h3></h3><p></p><div class="row"><button class="btn alt" id="mx">Cancel</button><button class="btn" id="mo">Copy</button></div>');
+    $('#mBox h3').textContent='Copy '+n+' file'+(n===1?'':'s')+' to phone?';
+    $('#mBox p').textContent='Files stay on the USB. Copies go to Pictures/Gallery, in folders for Personal, Work and your albums, and keep the same sorting.';
+    $('#mo').onclick=()=>{hideModal();runExport(list,false)};$('#mx').onclick=hideModal;
+  }
+}
+function runExport(list,move){
+  if(U.busy)return;U.busy=true;U.exTotal=list.length;U.exDone=0;U.exFail=0;U.exDel=0;
+  const payload=list.map(it=>{const a=S.assign[it.k];const al=a&&a.a&&S.albums.find(x=>x.id===a.a);
+    return {k:it.k,n:it.n||'file',v:it.v,cat:a?NAME[a.c]:'Unsorted',album:al?al.name:''}});
+  $('#uProg').classList.remove('hidden');$('#uProgB').style.width='0';$('#uProgT').textContent=(move?'Moving ':'Copying ')+'0 / '+list.length;
+  U.exMove=move;
+  try{Android.exportItems(JSON.stringify(payload),move)}catch(e){U.busy=false;toast('Could not start copy')}
+}
+window.exportItem=function(k,nk,ok,del){
+  U.exDone++;
+  if(ok){
+    S.exp[k]=nk;const a=S.assign[k];if(a)S.assign[nk]={c:a.c,a:a.a,t:a.t};
+    if(del){U.exDel++;U.media=U.media.filter(x=>x.k!==k);delete S.exp[k];delete S.assign[k]}
+  }else U.exFail++;
+  save();
+  $('#uProgT').textContent=(U.exMove?'Moving ':'Copying ')+U.exDone+' / '+U.exTotal;
+  $('#uProgB').style.width=Math.round(U.exDone*100/U.exTotal)+'%';
+};
+window.exportDone=function(){
+  U.busy=false;$('#uProg').classList.add('hidden');
+  const ok=U.exTotal-U.exFail;
+  toast(ok+' copied'+(U.exDel?', '+U.exDel+' removed from USB':'')+(U.exFail?', '+U.exFail+' failed (left untouched)':''));
+  window.reloadMedia();renderUsb();
+};
+$('#bUsb').onclick=openUsb;$('#uBack').onclick=closeUsb;
+$('#uMenu').onclick=()=>{
+  if(U.busy)return;
+  const list=ulist().filter(it=>!S.exp[it.k]);
+  sheet('USB options',[
+    ['Refresh',startScan],
+    ['Move '+list.length+' to phone (deletes from USB)',()=>{if(!list.length){toast('Nothing to move');return}confirmCopy(list,true)}],
+    ['Choose a different USB',()=>Android.usbPick()],
+    ['Forget this USB',()=>{Android.usbForget();U.hasTree=false;U.media=[];U.ok=false;renderUsb()}]
+  ]);
+};
+
+/* ---------- back ---------- */
+window.onBack=function(){
+  if(modalOpen){hideModal();return true}
+  if($('#viewer').style.visibility==='visible'&&$('#viewer').style.opacity==='1'){closeViewer();return true}
+  if(pk){cancelPick();return true}
+  if(A.open){closeAll();return true}
+  if(U.open){closeUsb();return true}
+  if(cat.open){closeCat();return true}
+  return false;
+};
+
+/* ---------- over-the-air updates ---------- */
+const UI_VERSION='20261205-231745';
+window.otaReady=function(v,needApk){
+  if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
+  showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
+  $('#mx').onclick=hideModal;
+  $('#mo').onclick=()=>{$('#mo').textContent='Updating...';try{Android.applyUpdate()}catch(e){hideModal()}};
+};
+window.otaNone=()=>toast('You have the latest version');
+window.otaFail=()=>toast('Could not check. Is the internet on?');
+$('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
+
+/* ---------- init ---------- */
+window.reloadMedia();
+try{Android.uiOk();setTimeout(()=>Android.checkUpdate(UI_VERSION,false),2500)}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!A.open)window.reloadMedia()});
+})();
+</script>
+</body>
+</html>
