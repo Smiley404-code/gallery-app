@@ -173,7 +173,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <button class="plus" id="bAll" aria-label="All"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="big W" id="bW">Work<small id="nW"></small></button>
   </div>
-  <div class="hbar"><span id="cTitle"></span><button id="hAll">All photos</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
+  <div class="hbar"><span id="cTitle"></span><button id="hAll">New</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
   <div class="scroll" id="homeScroll"><div class="dock" id="hDock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div><div id="homeGrid" class="grid"></div></div>
   <button class="usbbox hidden" id="usbBox"><span id="usbBoxN"></span><span id="usbBoxT"></span><i class="ubar"><b id="usbBoxB"></b></i></button>
 </div>
@@ -256,7 +256,8 @@ const uid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const src=(it,s)=>'/i?u='+encodeURIComponent(it.k)+'&v='+it.v+'&s='+(s||'t');
 const dur=ms=>{const t=Math.round(ms/1000),m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s};
 
-function playVid(k){
+function playVid(k,list){
+  try{if(window.Android&&Android.playVideos&&list){const vs=list.filter(x=>x.v);const i=Math.max(0,vs.findIndex(x=>x.k===k));Android.playVideos(JSON.stringify(vs.map(x=>x.k)),i);return}}catch(e){}
   try{if(window.Android&&Android.playVideo){Android.playVideo(k);return}}catch(e){}
   try{Android.openExternal(k,true)}catch(e){}
 }
@@ -420,7 +421,7 @@ function renderCat(){
   const al=(c!=='A'&&cat.album)?S.albums.find(a=>a.id===cat.album):null;
   if(cat.album&&!al)cat.album=null;
   let list,title;
-  if(c==='A'){list=items;title='All photos'}
+  if(c==='A'){list=items.filter(it=>!S.assign[it.k]);title='New, not sorted yet'}
   else{list=cat.album?albumItems(cat.album):assigned(c);title=al?NAME[c]+' / '+al.name:NAME[c]}
   $('#cTitle').textContent=title+' \u00b7 '+list.length;
   $('#cMenu').style.visibility=al?'visible':'hidden';
@@ -428,7 +429,7 @@ function renderCat(){
   if(!list.length){
     if(box._io){box._io.disconnect();box._io=null}
     box.style.display='block';
-    box.innerHTML='<div class="empty">Nothing here yet.<br>Swipe photos with the + button to fill '+(al?'this album':(c==='A'?'your gallery':'your '+NAME[c]+' gallery'))+'.</div>';
+    box.innerHTML=c==='A'?'<div class="empty">All caught up.<br>Every photo and video is sorted into Personal or Work.</div>':'<div class="empty">Nothing here yet.<br>Swipe photos with the + button to fill '+(al?'this album':(c==='A'?'the gallery':'your '+NAME[c]+' gallery'))+'.</div>';
   }else{
     box.style.display='';
     grid(box,list,(it,i)=>{
@@ -464,7 +465,7 @@ $('#cMenu').onclick=()=>{const a=S.albums.find(x=>x.id===cat.album);if(a)albumMe
 
 /* ---------- viewer ---------- */
 const V={list:[],i:0,opt:{}};
-function openViewer(list,i,opt){V.list=list;V.i=i;V.opt=opt||{};const v=$('#viewer');v.style.visibility='visible';v.offsetHeight;v.style.opacity=1;showV()}
+function openViewer(list,i,opt){if(list[i]&&list[i].v){playVid(list[i].k,list);return}V.list=list;V.i=i;V.opt=opt||{};const v=$('#viewer');v.style.visibility='visible';v.offsetHeight;v.style.opacity=1;showV()}
 function closeViewer(){const v=$('#viewer');v.style.opacity=0;setTimeout(()=>{if(v.style.opacity==='0')v.style.visibility='hidden'},260);if(V.opt.usb)renderUsb();else renderHome()}
 function showV(){
   const it=V.list[V.i];if(!it){closeViewer();return}
@@ -491,7 +492,7 @@ function showV(){
 $('#vClose').onclick=closeViewer;
 $('#vPrev').onclick=()=>{if(V.i>0){V.i--;showV()}};
 $('#vNext').onclick=()=>{if(V.i<V.list.length-1){V.i++;showV()}};
-$('#vPlay').onclick=()=>{const it=V.list[V.i];if(it)playVid(it.k)};
+$('#vPlay').onclick=()=>{const it=V.list[V.i];if(it)playVid(it.k,V.list)};
 
 /* ---------- ALL: expansion + swipe ---------- */
 const A={q:[],hist:[],locked:false,open:false,drag:null};
@@ -613,7 +614,7 @@ function endDrag(){
   else if(d.dx>110||(d.dx>30&&d.v>.6))commit('W');
   else{
     resetInd();
-    if(Math.abs(d.dx)<6&&A.q[0]&&A.q[0].v){playVid(A.q[0].k)}
+    if(Math.abs(d.dx)<6&&A.q[0]&&A.q[0].v){playVid(A.q[0].k,A.q)}
     card.style.transition='transform .55s var(--spring)';card.style.transform='none';
   }
 }
@@ -775,7 +776,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261205-235700';
+const UI_VERSION='20261206-001126';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
