@@ -630,14 +630,14 @@ function openUsb(){
   try{U.hasTree=Android.usbHasTree()}catch(e){U.hasTree=false}
   const L=$('#usb');L.style.top=Math.round($('.navrow').getBoundingClientRect().bottom)+'px';L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
   L.style.transition='';L.style.transform='translateY(0)';
-  if(U.hasTree&&!U.media.length)startScan();else renderUsb();
+  if(U.hasTree&&!U.media.length&&!U.scanning)startScan();else renderUsb();
 }
 function closeUsb(){
   if(U.busy){toast('Wait for the copy to finish');return}
   const L=$('#usb');L.style.transform='translateY(100%)';U.open=false;
   setTimeout(()=>{if(!U.open)L.style.visibility='hidden'},470);renderHome();
 }
-function startScan(){U.scanning=true;renderUsb();try{Android.usbScan()}catch(e){U.scanning=false;U.ok=false;renderUsb()}}
+function startScan(){U.scanning=true;U.t0=Date.now();renderUsb();try{Android.usbScan()}catch(e){U.scanning=false;U.ok=false;renderUsb()}}
 window.usbPicked=function(){U.hasTree=true;U.media=[];startScan()};
 window.usbScanDone=function(){
   let r={ok:false};try{r=JSON.parse(Android.usbResult())}catch(e){}
@@ -646,28 +646,23 @@ window.usbScanDone=function(){
   pollUsb();if(U.open)renderUsb();
 };
 function renderUsb(){
-  const sr=$('#uSrc');sr.innerHTML='';
-  [['I','Internal storage'],['E','USB / external']].forEach(t=>{const b=el('button',U.src===t[0]?'on':'');b.textContent=t[1];b.onclick=()=>{U.src=t[0];renderUsb();$('#uScroll').scrollTop=0};sr.appendChild(b)});
-  if(U.src==='I'){
-    $('#uTabs').classList.add('hidden');$('#uAl').classList.add('hidden');$('#uAct').classList.add('hidden');$('#uMenu').style.visibility='hidden';
-    const tp=$('#uTop');tp.innerHTML='';const cd=el('div','ucard');const nb=document.createElement('b');nb.textContent='Internal storage';cd.appendChild(nb);
-    const d=el('div');d.textContent=items.length+' photos & videos on this phone \u00b7 Personal '+assigned('P').length+' \u00b7 Work '+assigned('W').length;cd.appendChild(d);tp.appendChild(cd);
-    const g=$('#uGrid');
-    if(!items.length){if(g._io){g._io.disconnect();g._io=null}g.style.display='block';g.innerHTML='<div class="empty">Nothing here.</div>'}
-    else{g.style.display='';grid(g,items,(it,k)=>openViewer(items,k,{usb:true}),{dots:true})}
-    return;
-  }
+  U.src='E';$('#uSrc').classList.add('hidden');
   const top=$('#uTop'),tabs=$('#uTabs'),act=$('#uAct'),grid_=$('#uGrid');
   $('#uMenu').style.visibility=U.hasTree?'visible':'hidden';
   const msg=(h,btns)=>{tabs.classList.add('hidden');act.classList.add('hidden');$('#uAl').classList.add('hidden');if(grid_._io){grid_._io.disconnect();grid_._io=null}grid_.innerHTML='';top.innerHTML='<div class="perm">'+h+'</div>';btns.forEach(b=>{const e=el('button','btn'+(b[2]?' alt':''));e.textContent=b[0];e.onclick=b[1];top.firstChild.appendChild(e)})};
   if(!U.hasTree){msg('<h2>Connect your USB drive</h2><p>1. Plug the pen drive into the phone (OTG).<br>2. Tap Choose USB.<br>3. In the list, open the menu and pick your USB drive, then tap Use this folder.</p>',[['Choose USB',()=>Android.usbPick()]]);return}
-  if(U.scanning){msg('<h2>Reading USB...</h2><p>Looking at the files on your drive. This can take a moment.</p>',[]);return}
+  if(U.scanning){
+    let sx='';try{if(Android.usbStatus){const q=JSON.parse(Android.usbStatus());if(q.connected)sx='<p><b>'+q.name+'</b>'+(q.total>0?'<br>Free '+fmt(q.free)+' of '+fmt(q.total):'')+'</p>'}}catch(e){}
+    msg('<h2>Reading USB...</h2>'+sx+'<p>Big drives can take a few minutes. Keep this page open.</p><p id="uEl" style="color:var(--ok)"></p>',[]);
+    clearInterval(U.eh);const t0=U.t0||Date.now();U.eh=setInterval(()=>{const e=document.getElementById('uEl');if(!e||!U.scanning){clearInterval(U.eh);return}const sec=Math.round((Date.now()-t0)/1000);e.textContent='Reading for '+Math.floor(sec/60)+':'+(sec%60<10?'0':'')+(sec%60)},1000);
+    return}
   if(!U.ok){msg('<h2>USB not found</h2><p>Plug the drive in, wait a few seconds, then try again.</p>',[['Try again',startScan],['Choose USB',()=>Android.usbPick(),1]]);return}
   const i=U.info;
   const nm=document.createElement('b');nm.textContent=i.name||'USB drive';
   top.innerHTML='';const card=el('div','ucard');card.appendChild(nm);
   const d1=el('div');d1.textContent=U.media.length+' photos & videos \u00b7 '+i.files+' files \u00b7 '+i.folders+' folders';
-  const d2=el('div');d2.textContent='Used by files: '+fmt(i.bytes)+(i.total>0?' \u00b7 Free: '+fmt(i.free)+' of '+fmt(i.total):'');
+  let tt=i.total,ff=i.free;try{if(!(tt>0)&&Android.usbStatus){const q=JSON.parse(Android.usbStatus());if(q.connected){tt=q.total;ff=q.free}}}catch(e){}
+  const d2=el('div');d2.textContent='Used by files: '+fmt(i.bytes)+(tt>0?' \u00b7 Free: '+fmt(ff)+' of '+fmt(tt):'');
   card.appendChild(d1);card.appendChild(d2);top.appendChild(card);
   $('#uTitle').textContent='USB drive';
   const cnt=t=>U.media.filter(it=>{const a=S.assign[it.k];return t==='A'||(t==='U'&&!a)||(a&&a.c===t)}).length;
@@ -675,7 +670,6 @@ function renderUsb(){
   [['U','Unsorted'],['P','Personal'],['W','Work'],['A','All']].forEach(t=>{const b=el('button',U.tab===t[0]?'on':'');b.textContent=t[1]+' '+cnt(t[0]);b.onclick=()=>{U.tab=t[0];U.alb=null;renderUsb();$('#uScroll').scrollTop=0};tabs.appendChild(b)});
   const alr=$('#uAl');alr.classList.remove('hidden');alr.innerHTML='';
   const ph=(lbl,c)=>{const b=el('button','dash');b.textContent=lbl+' '+assigned(c).length;b.onclick=()=>{closeUsb();openCat(c)};alr.appendChild(b)};
-  ph('Phone Personal','P');ph('Phone Work','W');
   albumsOf('P').concat(albumsOf('W')).forEach(a=>{
     const n=U.media.filter(it=>{const x=S.assign[it.k];return x&&x.a===a.id}).length;
     const b=el('button',U.alb===a.id?'on':'');
@@ -766,7 +760,7 @@ function pollUsb(){
   bu.classList.toggle('hidden',!on);
   us.classList.toggle('hidden',on);
   if(!on){bx.classList.add('hidden');return}
-  bx.classList.remove('hidden');
+  bx.classList.add('hidden');return;
   $('#usbBoxN').textContent=name||'USB drive';
   $('#usbBoxT').textContent=total>0?'Free '+fmt(free)+' of '+fmt(total):'Tap to open';
   const p=total>0?Math.max(0,Math.min(100,Math.round((total-free)*100/total))):0;
@@ -777,7 +771,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-001331';
+const UI_VERSION='20261206-003254';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
