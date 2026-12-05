@@ -27,10 +27,23 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .chips{display:flex;gap:8px;padding:0 14px 10px}
 .chips button{padding:7px 14px;border-radius:16px;background:var(--s1);color:var(--mu);font-size:13px;font-weight:700}
 .chips button.on{background:var(--ok);color:#04130e}
+.hbar{display:flex;align-items:center;gap:8px;padding:0 16px 6px}
+.hbar #cTitle{flex:1;font-weight:700;font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hAll{font-size:12px;font-weight:700;color:var(--tx);background:var(--s1);padding:7px 12px;border-radius:14px;flex:none}
+#hAll.on{color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.dock{background:none;border-radius:0;box-shadow:none;padding:2px 0 10px}
+.big.sel{box-shadow:0 0 0 3px var(--ok),0 8px 22px rgba(0,0,0,.45)}
+.usbbox{margin:2px 16px 12px;background:var(--s1);border-radius:18px;padding:10px 14px;text-align:left;display:block}
+.usbbox span{display:block}
+#usbBoxN{font-weight:700;font-size:13px}
+#usbBoxT{color:var(--mu);font-size:12px;margin:2px 0 6px}
+.ubar{display:block;height:6px;border-radius:3px;background:var(--s2);overflow:hidden}
+.ubar b{display:block;height:100%;background:var(--ok);width:0}
+#uAl button.dash{border:1.5px dashed var(--mu);background:transparent;color:var(--tx)}
 .cp{position:absolute;right:5px;bottom:5px;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#04130e;font-size:12px;font-weight:900;font-style:normal;display:grid;place-items:center}
 .act.neu{flex:none;width:100px;background:#3a4256;color:#e8ecf5;font-size:14px}
 .ind.N{left:50%;top:auto;bottom:90px;margin-left:-60px;background:rgba(120,130,150,.92);transform:none;width:120px;text-align:center}
-#usb{z-index:18;transition:transform .45s var(--ease);visibility:hidden;transform:translateY(100%)}
+#usb{z-index:18;top:150px;transition:transform .45s var(--ease);visibility:hidden;transform:translateY(100%)}
 .ucard{margin:4px 14px 8px;padding:14px 16px;border-radius:20px;background:var(--s1);line-height:1.5}
 .ucard b{font-size:17px}.ucard div{color:var(--mu);font-size:13px}
 .uprog{margin:0 14px 8px;padding:10px 14px;border-radius:16px;background:var(--s2);font-size:13px;font-weight:700}
@@ -153,15 +166,16 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <body>
 
 <div id="home">
-  <div class="top"><h1>Gallery</h1><div style="display:flex;align-items:center;gap:10px"><span id="total"></span><button id="upd" style="font-size:12px;font-weight:700;color:var(--ok);padding:5px 10px;border-radius:12px;background:var(--s1)">Update</button></div></div>
+  <div class="top"><h1>Gallery</h1><div style="display:flex;align-items:center;gap:10px"><span id="total"></span><button id="uSet" class="hidden" style="font-size:12px;font-weight:700;color:var(--mu);padding:5px 10px;border-radius:12px;background:var(--s1)">USB setup</button><button id="upd" style="font-size:12px;font-weight:700;color:var(--ok);padding:5px 10px;border-radius:12px;background:var(--s1)">Update</button></div></div>
   <div class="navrow">
+    <button class="usbb hidden" id="bUsb" aria-label="USB">USB</button>
     <button class="big P" id="bP">Personal<small id="nP"></small></button>
     <button class="plus" id="bAll" aria-label="All"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="big W" id="bW">Work<small id="nW"></small></button>
-    <button class="usbb" id="bUsb" aria-label="USB">USB</button>
   </div>
-  <div class="chips" id="hChips"><button data-h="P">Personal</button><button data-h="A">All newest</button></div>
-  <div class="scroll" id="homeScroll"><div id="homeGrid" class="grid"></div></div>
+  <div class="hbar"><span id="cTitle"></span><button id="hAll">All photos</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
+  <div class="scroll" id="homeScroll"><div class="dock" id="hDock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div><div id="homeGrid" class="grid"></div></div>
+  <button class="usbbox hidden" id="usbBox"><span id="usbBoxN"></span><span id="usbBoxT"></span><i class="ubar"><b id="usbBoxB"></b></i></button>
 </div>
 
 <div id="all" class="layer">
@@ -194,9 +208,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <div class="ttl" id="uTitle">USB drive</div>
     <button class="ib" id="uMenu" aria-label="USB options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
   </div>
+  <div class="chips" id="uSrc"></div>
   <div id="uTop"></div>
   <div class="uprog hidden" id="uProg"><span id="uProgT"></span><i id="uProgB"></i></div>
   <div class="chips hidden" id="uTabs"></div>
+  <div class="chips hidden" id="uAl"></div>
   <div class="scroll" id="uScroll"><div id="uGrid" class="grid"></div></div>
   <div class="uact hidden" id="uAct"></div>
 </div>
@@ -210,15 +226,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <div class="foot"><button class="btn" id="pSkip">No album</button></div>
 </div>
 
-<div id="cat" class="layer">
-  <div class="bar">
-    <button class="ib" id="cBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="ttl" id="cTitle"></div>
-    <button class="ib" id="cMenu" aria-label="Album options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
-  </div>
-  <div class="scroll" id="cScroll"><div id="cGrid" class="grid"></div></div>
-  <div class="dock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div>
-</div>
 
 <div id="viewer" class="layer">
   <div class="bar">
@@ -249,6 +256,10 @@ const uid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const src=(it,s)=>'/i?u='+encodeURIComponent(it.k)+'&v='+it.v+'&s='+(s||'t');
 const dur=ms=>{const t=Math.round(ms/1000),m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s};
 
+function playVid(k){
+  try{if(window.Android&&Android.playVideo){Android.playVideo(k);return}}catch(e){}
+  try{Android.openExternal(k,true)}catch(e){}
+}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1900)}
 function assigned(c,album){return items.filter(it=>{const a=S.assign[it.k];return a&&a.c===c&&(album===undefined||(album===null?!a.a:a.a===album))})}
 function albumsOf(c){return S.albums.filter(a=>a.c===c)}
@@ -301,6 +312,7 @@ function renderHome(){
     if(box._io){box._io.disconnect();box._io=null}
     let ok=true;try{ok=Android.hasPerm()}catch(e){}
     box.style.display='block';
+    $('#hDock').classList.add('hidden');$('#cTitle').textContent='';$('#cMenu').style.visibility='hidden';
     box.innerHTML=ok?'<div class="empty">No photos or videos found on this device yet.<div style="margin-top:14px"><button class="btn alt" id="pk1">Choose photos</button></div></div>'
       :'<div class="perm"><h2>Allow access to your photos</h2><p>Gallery needs permission to show the photos and videos on your phone. Your originals are never moved, copied or deleted.</p><button class="btn" id="pk2">Allow access</button><button class="btn alt" id="pk3">Choose photos instead</button></div>';
     const a=$('#pk2');if(a)a.onclick=()=>Android.requestPerm();
@@ -308,18 +320,13 @@ function renderHome(){
     return;
   }
   box.style.display='';
-  let list=items,m=H.m;
-  if(m==='P'){const pl=assigned('P');if(pl.length)list=pl;else m='A'}
-  document.querySelectorAll('#hChips button').forEach(b=>b.classList.toggle('on',b.dataset.h===m));
-  grid(box,list,(it,i)=>openViewer(list,i,{home:true}),{dots:true});
+  if(!cat.started){cat.started=true;if(!assigned('P').length)cat.c='A'}
+  renderCat();
 }
-const H={m:'P'};
-document.querySelectorAll('#hChips button').forEach(b=>b.onclick=()=>{H.m=b.dataset.h;renderHome();$('#homeScroll').scrollTop=0});
 window.reloadMedia=function(){
   try{items=JSON.parse(Android.getMedia())}catch(e){items=[]}
   map=new Map(items.map(i=>[i.k,i]));
   renderHome();
-  if(!$('#cat').classList.contains('hidden')&&cat.open)renderCat();
 };
 
 /* ---------- modal helpers ---------- */
@@ -404,55 +411,61 @@ function cancelPick(){if(!pk)return;const f=pk.onCancel;const pp=pk;closePicker(
 $('#pBack').onclick=cancelPick;
 
 /* ---------- category screen ---------- */
-const cat={open:false,c:'P',album:null,pickCover:false};
+const cat={started:false,c:'P',album:null,pickCover:false};
 function renderCat(){
-  const c=cat.c,col=c==='P'?'var(--P1)':'var(--W1)';
-  const al=cat.album?S.albums.find(a=>a.id===cat.album):null;
+  const c=cat.c;
+  $('#bP').classList.toggle('sel',c==='P');
+  $('#bW').classList.toggle('sel',c==='W');
+  $('#hAll').classList.toggle('on',c==='A');
+  const al=(c!=='A'&&cat.album)?S.albums.find(a=>a.id===cat.album):null;
   if(cat.album&&!al)cat.album=null;
-  const list=cat.album?albumItems(cat.album):assigned(c);
-  $('#cTitle').innerHTML='<span class="hd" style="background:'+col+'"></span><span id="cT"></span><small>'+list.length+' item'+(list.length===1?'':'s')+'</small>';
-  $('#cT').textContent=al?NAME[c]+' / '+al.name:NAME[c];
+  let list,title;
+  if(c==='A'){list=items;title='All photos'}
+  else{list=cat.album?albumItems(cat.album):assigned(c);title=al?NAME[c]+' / '+al.name:NAME[c]}
+  $('#cTitle').textContent=title+' \u00b7 '+list.length;
   $('#cMenu').style.visibility=al?'visible':'hidden';
-  const box=$('#cGrid');
+  const box=$('#homeGrid');
   if(!list.length){
     if(box._io){box._io.disconnect();box._io=null}
     box.style.display='block';
-    box.innerHTML='<div class="empty">Nothing here yet.<br>Swipe photos with the + button to fill '+(al?'this album':'your '+NAME[c]+' gallery')+'.</div>';
+    box.innerHTML='<div class="empty">Nothing here yet.<br>Swipe photos with the + button to fill '+(al?'this album':(c==='A'?'your gallery':'your '+NAME[c]+' gallery'))+'.</div>';
   }else{
     box.style.display='';
     grid(box,list,(it,i)=>{
       if(cat.pickCover&&al){al.cover=it.k;save();cat.pickCover=false;renderCat();toast('Cover updated');return}
       openViewer(list,i,{c:c});
-    },{cover:al&&al.cover});
+    },{dots:c==='A',cover:al&&al.cover});
   }
-  $('#dockT').textContent=NAME[c]+' albums';
-  const row=$('#dockRow');row.innerHTML='';
-  const nw=el('button','tile new');nw.innerHTML='<div class="cv">'+PLUS+'</div><div class="nm">New</div>';
-  nw.onclick=()=>newAlbum(c,a=>{cat.album=a.id;renderCat();renderHome()});row.appendChild(nw);
-  albumsOf(c).forEach(a=>{
-    const t=albumTile(a,()=>{cat.album=cat.album===a.id?null:a.id;cat.pickCover=false;renderCat()},()=>albumMenu(a));
-    if(cat.album===a.id)t.classList.add('on');row.appendChild(t);
-  });
+  const dock=$('#hDock');
+  if(c==='A'){dock.classList.add('hidden')}
+  else{
+    dock.classList.remove('hidden');
+    $('#dockT').textContent=NAME[c]+' albums';
+    const row=$('#dockRow');row.innerHTML='';
+    const nw=el('button','tile new');nw.innerHTML='<div class="cv">'+PLUS+'</div><div class="nm">New</div>';
+    nw.onclick=()=>newAlbum(c,a=>{cat.album=a.id;renderCat();renderHome()});row.appendChild(nw);
+    albumsOf(c).forEach(a=>{
+      const t=albumTile(a,()=>{cat.album=cat.album===a.id?null:a.id;cat.pickCover=false;renderCat()},()=>albumMenu(a));
+      if(cat.album===a.id)t.classList.add('on');row.appendChild(t);
+    });
+  }
 }
 function openCat(c){
-  cat.c=c;cat.album=null;cat.pickCover=false;cat.open=true;
-  const L=$('#cat');renderCat();
-  L.style.transition='none';L.style.transform='translateX('+(c==='P'?'-100%':'100%')+')';L.style.visibility='visible';L.offsetHeight;
-  L.style.transition='';L.style.transform='translateX(0)';
+  if(U.open&&!U.busy){closeUsb()}
+  cat.c=c;cat.album=null;cat.pickCover=false;
+  renderCat();$('#homeScroll').scrollTop=0;
 }
 function closeCat(){
-  if(cat.album){cat.album=null;cat.pickCover=false;renderCat();return}
-  const L=$('#cat');L.style.transform='translateX('+(cat.c==='P'?'-100%':'100%')+')';cat.open=false;
-  setTimeout(()=>{if(!cat.open)L.style.visibility='hidden'},450);renderHome();
+  if(cat.album){cat.album=null;cat.pickCover=false;renderCat()}
 }
 $('#bP').onclick=()=>openCat('P');$('#bW').onclick=()=>openCat('W');
-$('#cBack').onclick=closeCat;
+$('#hAll').onclick=()=>openCat('A');
 $('#cMenu').onclick=()=>{const a=S.albums.find(x=>x.id===cat.album);if(a)albumMenu(a)};
 
 /* ---------- viewer ---------- */
 const V={list:[],i:0,opt:{}};
 function openViewer(list,i,opt){V.list=list;V.i=i;V.opt=opt||{};const v=$('#viewer');v.style.visibility='visible';v.offsetHeight;v.style.opacity=1;showV()}
-function closeViewer(){const v=$('#viewer');v.style.opacity=0;setTimeout(()=>{if(v.style.opacity==='0')v.style.visibility='hidden'},260);if(V.opt.home)renderHome();else if(V.opt.usb)renderUsb();else if(cat.open)renderCat()}
+function closeViewer(){const v=$('#viewer');v.style.opacity=0;setTimeout(()=>{if(v.style.opacity==='0')v.style.visibility='hidden'},260);if(V.opt.usb)renderUsb();else renderHome()}
 function showV(){
   const it=V.list[V.i];if(!it){closeViewer();return}
   $('#vImg').src=src(it,'b');
@@ -478,7 +491,7 @@ function showV(){
 $('#vClose').onclick=closeViewer;
 $('#vPrev').onclick=()=>{if(V.i>0){V.i--;showV()}};
 $('#vNext').onclick=()=>{if(V.i<V.list.length-1){V.i++;showV()}};
-$('#vPlay').onclick=()=>{const it=V.list[V.i];if(it)Android.openExternal(it.k,true)};
+$('#vPlay').onclick=()=>{const it=V.list[V.i];if(it)playVid(it.k)};
 
 /* ---------- ALL: expansion + swipe ---------- */
 const A={q:[],hist:[],locked:false,open:false,drag:null};
@@ -600,20 +613,20 @@ function endDrag(){
   else if(d.dx>110||(d.dx>30&&d.v>.6))commit('W');
   else{
     resetInd();
-    if(Math.abs(d.dx)<6&&A.q[0]&&A.q[0].v){Android.openExternal(A.q[0].k,true)}
+    if(Math.abs(d.dx)<6&&A.q[0]&&A.q[0].v){playVid(A.q[0].k)}
     card.style.transition='transform .55s var(--spring)';card.style.transform='none';
   }
 }
 stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
 
 /* ---------- USB ---------- */
-const U={open:false,hasTree:false,ok:false,info:null,media:[],tab:'U',scanning:false,busy:false};
+const U={open:false,hasTree:false,ok:false,info:null,media:[],tab:'U',src:'E',alb:null,probing:false,scanning:false,busy:false};
 const fmt=b=>{if(b==null||b<0)return '?';const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return (i?b.toFixed(1):b)+' '+u[i]};
-function ulist(){return U.media.filter(it=>{const a=S.assign[it.k];return U.tab==='A'||(U.tab==='U'&&!a)||(a&&a.c===U.tab)})}
+function ulist(){return U.media.filter(it=>{const a=S.assign[it.k];if(U.alb)return a&&a.a===U.alb;return U.tab==='A'||(U.tab==='U'&&!a)||(a&&a.c===U.tab)})}
 function openUsb(){
   U.open=true;
   try{U.hasTree=Android.usbHasTree()}catch(e){U.hasTree=false}
-  const L=$('#usb');L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
+  const L=$('#usb');L.style.top=Math.round($('.navrow').getBoundingClientRect().bottom)+'px';L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
   L.style.transition='';L.style.transform='translateY(0)';
   if(U.hasTree&&!U.media.length)startScan();else renderUsb();
 }
@@ -626,14 +639,25 @@ function startScan(){U.scanning=true;renderUsb();try{Android.usbScan()}catch(e){
 window.usbPicked=function(){U.hasTree=true;U.media=[];startScan()};
 window.usbScanDone=function(){
   let r={ok:false};try{r=JSON.parse(Android.usbResult())}catch(e){}
-  U.scanning=false;U.ok=!!r.ok;U.info=r;U.media=r.media||[];
+  U.scanning=false;U.probing=false;U.ok=!!r.ok;U.info=r;U.media=r.media||[];U.alb=null;
   U.media.forEach(it=>map.set(it.k,it));
-  renderUsb();
+  pollUsb();if(U.open)renderUsb();
 };
 function renderUsb(){
+  const sr=$('#uSrc');sr.innerHTML='';
+  [['I','Internal storage'],['E','USB / external']].forEach(t=>{const b=el('button',U.src===t[0]?'on':'');b.textContent=t[1];b.onclick=()=>{U.src=t[0];renderUsb();$('#uScroll').scrollTop=0};sr.appendChild(b)});
+  if(U.src==='I'){
+    $('#uTabs').classList.add('hidden');$('#uAl').classList.add('hidden');$('#uAct').classList.add('hidden');$('#uMenu').style.visibility='hidden';
+    const tp=$('#uTop');tp.innerHTML='';const cd=el('div','ucard');const nb=document.createElement('b');nb.textContent='Internal storage';cd.appendChild(nb);
+    const d=el('div');d.textContent=items.length+' photos & videos on this phone \u00b7 Personal '+assigned('P').length+' \u00b7 Work '+assigned('W').length;cd.appendChild(d);tp.appendChild(cd);
+    const g=$('#uGrid');
+    if(!items.length){if(g._io){g._io.disconnect();g._io=null}g.style.display='block';g.innerHTML='<div class="empty">Nothing here.</div>'}
+    else{g.style.display='';grid(g,items,(it,k)=>openViewer(items,k,{usb:true}),{dots:true})}
+    return;
+  }
   const top=$('#uTop'),tabs=$('#uTabs'),act=$('#uAct'),grid_=$('#uGrid');
   $('#uMenu').style.visibility=U.hasTree?'visible':'hidden';
-  const msg=(h,btns)=>{tabs.classList.add('hidden');act.classList.add('hidden');if(grid_._io){grid_._io.disconnect();grid_._io=null}grid_.innerHTML='';top.innerHTML='<div class="perm">'+h+'</div>';btns.forEach(b=>{const e=el('button','btn'+(b[2]?' alt':''));e.textContent=b[0];e.onclick=b[1];top.firstChild.appendChild(e)})};
+  const msg=(h,btns)=>{tabs.classList.add('hidden');act.classList.add('hidden');$('#uAl').classList.add('hidden');if(grid_._io){grid_._io.disconnect();grid_._io=null}grid_.innerHTML='';top.innerHTML='<div class="perm">'+h+'</div>';btns.forEach(b=>{const e=el('button','btn'+(b[2]?' alt':''));e.textContent=b[0];e.onclick=b[1];top.firstChild.appendChild(e)})};
   if(!U.hasTree){msg('<h2>Connect your USB drive</h2><p>1. Plug the pen drive into the phone (OTG).<br>2. Tap Choose USB.<br>3. In the list, open the menu and pick your USB drive, then tap Use this folder.</p>',[['Choose USB',()=>Android.usbPick()]]);return}
   if(U.scanning){msg('<h2>Reading USB...</h2><p>Looking at the files on your drive. This can take a moment.</p>',[]);return}
   if(!U.ok){msg('<h2>USB not found</h2><p>Plug the drive in, wait a few seconds, then try again.</p>',[['Try again',startScan],['Choose USB',()=>Android.usbPick(),1]]);return}
@@ -646,7 +670,16 @@ function renderUsb(){
   $('#uTitle').textContent='USB drive';
   const cnt=t=>U.media.filter(it=>{const a=S.assign[it.k];return t==='A'||(t==='U'&&!a)||(a&&a.c===t)}).length;
   tabs.classList.remove('hidden');tabs.innerHTML='';
-  [['U','Unsorted'],['P','Personal'],['W','Work'],['A','All']].forEach(t=>{const b=el('button',U.tab===t[0]?'on':'');b.textContent=t[1]+' '+cnt(t[0]);b.onclick=()=>{U.tab=t[0];renderUsb();$('#uScroll').scrollTop=0};tabs.appendChild(b)});
+  [['U','Unsorted'],['P','Personal'],['W','Work'],['A','All']].forEach(t=>{const b=el('button',U.tab===t[0]?'on':'');b.textContent=t[1]+' '+cnt(t[0]);b.onclick=()=>{U.tab=t[0];U.alb=null;renderUsb();$('#uScroll').scrollTop=0};tabs.appendChild(b)});
+  const alr=$('#uAl');alr.classList.remove('hidden');alr.innerHTML='';
+  const ph=(lbl,c)=>{const b=el('button','dash');b.textContent=lbl+' '+assigned(c).length;b.onclick=()=>{closeUsb();openCat(c)};alr.appendChild(b)};
+  ph('Phone Personal','P');ph('Phone Work','W');
+  albumsOf('P').concat(albumsOf('W')).forEach(a=>{
+    const n=U.media.filter(it=>{const x=S.assign[it.k];return x&&x.a===a.id}).length;
+    const b=el('button',U.alb===a.id?'on':'');
+    b.textContent=a.name+' '+n;
+    b.onclick=()=>{U.alb=U.alb===a.id?null:a.id;renderUsb();$('#uScroll').scrollTop=0};alr.appendChild(b);
+  });
   const list=ulist();
   if(!list.length){if(grid_._io){grid_._io.disconnect();grid_._io=null}grid_.style.display='block';grid_.innerHTML='<div class="empty">Nothing here.</div>'}
   else{grid_.style.display='';grid(grid_,list,(it,k)=>openViewer(list,k,{usb:true}),{dots:true})}
@@ -712,12 +745,37 @@ window.onBack=function(){
   if(pk){cancelPick();return true}
   if(A.open){closeAll();return true}
   if(U.open){closeUsb();return true}
-  if(cat.open){closeCat();return true}
+  if(cat.album){closeCat();return true}
   return false;
 };
 
+/* ---------- USB status (new app only) ---------- */
+function pollUsb(){
+  let st=null,native=false;
+  try{if(window.Android&&Android.usbStatus){st=JSON.parse(Android.usbStatus());native=true}}catch(e){st=null}
+  const bu=$('#bUsb'),bx=$('#usbBox'),us=$('#uSet');
+  let on,name,free,total;
+  if(native){on=!!st.connected;name=st.name;free=st.free;total=st.total}
+  else{
+    let ht=false;try{ht=Android.usbHasTree()}catch(e){}
+    if(ht&&!U.ok&&!U.scanning&&!U.probing&&!U.busy){U.probing=true;try{Android.usbScan()}catch(e){U.probing=false}}
+    on=ht&&U.ok;if(on&&U.info){name=U.info.name;free=U.info.free;total=U.info.total}
+  }
+  bu.classList.toggle('hidden',!on);
+  us.classList.toggle('hidden',on);
+  if(!on){bx.classList.add('hidden');return}
+  bx.classList.remove('hidden');
+  $('#usbBoxN').textContent=name||'USB drive';
+  $('#usbBoxT').textContent=total>0?'Free '+fmt(free)+' of '+fmt(total):'Tap to open';
+  const p=total>0?Math.max(0,Math.min(100,Math.round((total-free)*100/total))):0;
+  $('#usbBoxB').style.width=p+'%';
+}
+$('#uSet').onclick=openUsb;
+$('#usbBox').onclick=openUsb;
+setInterval(pollUsb,15000);pollUsb();
+
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261205-231745';
+const UI_VERSION='20261205-235700';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -731,7 +789,7 @@ $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,t
 /* ---------- init ---------- */
 window.reloadMedia();
 try{Android.uiOk();setTimeout(()=>Android.checkUpdate(UI_VERSION,false),2500)}catch(e){}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!A.open)window.reloadMedia()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!A.open){window.reloadMedia();U.ok=false;pollUsb()}});
 })();
 </script>
 </body>
