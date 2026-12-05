@@ -128,6 +128,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .done p{color:var(--mu);margin-bottom:18px}
 
 /* ---------- album picker ---------- */
+#pScrim{position:fixed;top:0;left:0;right:0;bottom:0;z-index:69;display:none}
+#picker.pnl{top:128px;bottom:auto;height:auto;max-height:56vh;width:52%;border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.65);border:1.5px solid rgba(255,255,255,.18);overflow:hidden}
+#picker.pnl.PL{left:8px;right:auto}
+#picker.pnl.PR{right:8px;left:auto}
+#picker.pnl .bar{padding:8px 8px 2px}
+#picker.pnl .bar .ib{width:32px;height:32px}
+#picker.pnl .bar .ttl{font-size:13px}
+#picker.pnl .pgrid{gap:8px;padding:4px 10px 8px}
+#picker.pnl .scroll{overflow-y:auto}
+#picker.pnl .foot{padding:4px 10px 10px}
+#picker.pnl .foot .btn{padding:10px 6px;font-size:13px}
+#picker.pnl .tile .nm{font-size:12px}
 #picker{z-index:70;transition:transform .42s var(--ease);transform:translateX(100%);visibility:hidden}
 .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:6px 16px 16px}
 .tile{display:block;text-align:left;width:100%;animation:pop .45s var(--spring) both}
@@ -237,6 +249,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <div class="uact hidden" id="uAct"></div>
 </div>
 
+<div id="pScrim"></div>
 <div id="picker" class="layer">
   <div class="bar">
     <button class="ib" id="pBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -417,28 +430,29 @@ function albumMenu(a){
 
 /* picker (slide in) */
 let pk=null;
-function openPicker(c,onPick,onCancel){
-  pk={c:c,onPick:onPick,onCancel:onCancel};
-  const p=$('#picker');
+function openPicker(c,onPick,onCancel,panel){
+  pk={c:c,onPick:onPick,onCancel:onCancel,panel:!!panel};
+  const p=$('#picker');p.classList.remove('pnl','PL','PR');$('#pScrim').style.display='none';
+  if(panel){p.classList.add('pnl',c==='P'?'PL':'PR');$('#pScrim').style.display='block'}
   $('#pTitle').textContent='Choose '+NAME[c]+' album';
   $('#pSkip').textContent='No album, just '+NAME[c];
   const g=$('#pGrid');g.innerHTML='';
   const nw=el('button','tile new');nw.innerHTML='<div class="cv">'+PLUS+'</div><div class="nm">New Album</div><div class="ct">&nbsp;</div>';
   nw.onclick=()=>newAlbum(c,a=>finishPick(a.id));g.appendChild(nw);
   albumsOf(c).forEach((a,i)=>{const t=albumTile(a,()=>finishPick(a.id));t.style.animationDelay=(i*40+40)+'ms';g.appendChild(t)});
-  const from=c==='P'?'-100%':'100%';
+  const from=panel?(c==='P'?'-130%':'130%'):(c==='P'?'-100%':'100%');
   p.style.transition='none';p.style.transform='translateX('+from+')';p.style.visibility='visible';p.offsetHeight;
   p.style.transition='';p.style.transform='translateX(0)';pk.from=from;
 }
 function closePicker(cb){
   const p=$('#picker');if(!pk)return;const from=pk.from;
-  p.style.transform='translateX('+from+')';
-  setTimeout(()=>{p.style.visibility='hidden';if(cb)cb()},300);
+  p.style.transform='translateX('+from+')';$('#pScrim').style.display='none';
+  setTimeout(()=>{p.style.visibility='hidden';p.classList.remove('pnl','PL','PR');if(cb)cb()},300);
 }
 function finishPick(aid){const f=pk&&pk.onPick;if(!f)return;const pp=pk;pk=null;pp.onPick(aid);pk=pp;closePicker(()=>{pk=null})}
 $('#pSkip').onclick=()=>finishPick(null);
 function cancelPick(){if(!pk)return;const f=pk.onCancel;const pp=pk;closePicker(()=>{pk=null});if(f)f()}
-$('#pBack').onclick=cancelPick;
+$('#pBack').onclick=cancelPick;$('#pScrim').onclick=cancelPick;
 
 /* ---------- category screen ---------- */
 const cat={started:false,c:'P',album:null,pickCover:false};
@@ -584,23 +598,18 @@ function showInd(c,v){const i=$(c==='P'?'#indL':'#indR'),e=$(c==='P'?'#edgeL':'#
 function commit(c){
   if(A.locked||!A.q.length||pk)return;A.locked=true;
   const it=A.q[0],dir=c==='P'?-1:1;
-  showInd(c,1);
-  card.style.transition='transform .36s cubic-bezier(.5,0,.9,.45),opacity .36s .1s';
-  card.style.transform='translate('+(dir*innerWidth*1.25)+'px,-24px) rotate('+(dir*20)+'deg)';card.style.opacity=0;
-  setTimeout(()=>{
-    openPicker(c,aid=>{
+  card.style.transition='transform .4s var(--spring)';card.style.transform='none';resetInd();
+  openPicker(c,aid=>{
+    card.style.transition='transform .36s cubic-bezier(.5,0,.9,.45),opacity .36s .1s';
+    card.style.transform='translate('+(dir*innerWidth*1.25)+'px,-24px) rotate('+(dir*20)+'deg)';card.style.opacity=0;
+    setTimeout(()=>{
       S.assign[it.k]={c:c,a:aid||null,t:Date.now()};save();
       A.hist.push({k:it.k,dir:dir});A.q.shift();
       resetInd();setCard();enter(0);
       const al=aid&&S.albums.find(a=>a.id===aid);
       toast('Saved to '+NAME[c]+(al?' / '+al.name:''));
-    },()=>{
-      resetInd();
-      card.style.transition='none';card.style.transform='translate('+(dir*innerWidth*1.1)+'px,0)';card.style.opacity=1;card.offsetHeight;
-      card.style.transition='transform .6s var(--spring)';card.style.transform='none';
-      setTimeout(()=>{A.locked=false},350);
-    });
-  },240);
+    },300);
+  },()=>{resetInd();setTimeout(()=>{A.locked=false},200)},true);
 }
 function undo(){
   if(A.locked||!A.hist.length)return;
@@ -924,7 +933,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-004751';
+const UI_VERSION='20261206-004916';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
