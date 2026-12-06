@@ -144,6 +144,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
 #vinline{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#05070a;pointer-events:none;z-index:1}
 #vprog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18);z-index:3;pointer-events:none}
 #durb{position:absolute;right:10px;bottom:12px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:10px;z-index:2;pointer-events:none}
+#vDur{position:absolute;right:10px;bottom:12px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:10px;z-index:2;pointer-events:none}
 #vprog i{display:block;height:100%;width:0;background:#4f8cff;transition:width .25s linear}
 #noph{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:linear-gradient(160deg,#171c26,#0c0f14);color:#8b93a7;font-size:13px;text-align:center;padding:0 30px 150px;pointer-events:none;z-index:0}
 #noph svg{width:44px;height:44px;opacity:.7}
@@ -386,7 +387,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
     <button class="ib" id="vClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="ttl" id="vTitle"></div><div style="display:flex;gap:6px"><button class="ib" id="vFav" aria-label="Favorite" style="width:42px;font-size:22px">&#9825;</button><button class="ib" id="vMore" aria-label="More" style="width:42px;font-size:22px;font-weight:800">&#8942;</button><button class="ib" id="vInfo" aria-label="Details" style="width:42px;font-size:18px;font-weight:800">i</button></div>
   </div>
-  <div class="vimg"><img id="vImg" alt=""><button class="nav l" id="vPrev">&lsaquo;</button><button class="nav r" id="vNext">&rsaquo;</button><div class="play hidden" id="vPlay" style="cursor:pointer"></div></div>
+  <div class="vimg"><img id="vImg" alt=""><button class="nav l" id="vPrev">&lsaquo;</button><button class="nav r" id="vNext">&rsaquo;</button><div class="play hidden" id="vPlay" style="cursor:pointer"></div><span id="vDur" class="hidden"></span></div>
   <div class="vact" id="vAct"></div>
 </div>
 
@@ -447,8 +448,18 @@ function playInline(it){
   v.classList.remove('hidden');$('#vprog').classList.remove('hidden');$('#img').classList.add('hidden');$('#play').classList.add('hidden');$('#noph').classList.add('hidden');
   const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it,v.error&&v.error.code));
 }
-window.nativeSwipe=function(c){stopInline();if(c==='N')neutral();else commit(c)};
-window.inlineNativeError=function(code){if(!inlineNative)return;stopInline();$('#nophT').textContent='This video cannot play - the file looks incomplete or damaged.';$('#noph').classList.remove('hidden');$('#img').classList.add('hidden');$('#play').classList.add('hidden');toast('Native player error '+code,4200)};
+window.nativeSwipe=function(c){
+  stopInline();
+  if(A.open){if(c==='N')neutral();else commit(c);return}
+  if($('#viewer').style.visibility==='visible'){
+    if(c==='P'){if(V.i<V.list.length-1){V.i++;showV()}}
+    else if(c==='W'){if(V.i>0){V.i--;showV()}}
+  }
+};
+window.inlineNativeError=function(code){if(!inlineNative)return;stopInline();
+  if(A.open){$('#nophT').textContent='This video cannot play - the file looks incomplete or damaged.';$('#noph').classList.remove('hidden');$('#img').classList.add('hidden');$('#play').classList.add('hidden');}
+  else{$('#vPlay').classList.remove('hidden')}
+  toast('Native player error '+code,4200)};
 function inlineFail(it,code){
   if(!$('#noph').classList.contains('hidden'))return;
   if(inlineFail.busy)return;inlineFail.busy=true;setTimeout(()=>inlineFail.busy=false,600);
@@ -687,12 +698,14 @@ $('#cMenu').onclick=()=>{const a=S.albums.find(x=>x.id===cat.album);if(a)albumMe
 /* ---------- viewer ---------- */
 const V={list:[],i:0,opt:{}};
 function openViewer(list,i,opt){V.list=list;V.i=i;V.opt=opt||{};const v=$('#viewer');v.style.visibility='visible';v.offsetHeight;v.style.opacity=1;showV()}
-function closeViewer(){const v=$('#viewer');v.style.opacity=0;setTimeout(()=>{if(v.style.opacity==='0')v.style.visibility='hidden'},260);if(V.opt.usb)renderUsb();else renderHome()}
+function closeViewer(){stopInline();const v=$('#viewer');v.style.opacity=0;setTimeout(()=>{if(v.style.opacity==='0')v.style.visibility='hidden'},260);if(V.opt.usb)renderUsb();else renderHome()}
 function showV(){
+  stopInline();
   const it=V.list[V.i];if(!it){closeViewer();return}
   $('#vImg').src=src(it,'b');if(window.vReset)vReset();
   $('#vFav').innerHTML=S.fav&&S.fav[it.k]?'<span style="color:#ff5470">&#9829;</span>':'&#9825;';
   $('#vPlay').classList.toggle('hidden',!it.v);
+  $('#vDur').classList.toggle('hidden',!(it.v&&it.du));if(it.v&&it.du)$('#vDur').textContent=dur(it.du);
   const a=S.assign[it.k];
   $('#vTitle').textContent=(V.i+1)+' / '+V.list.length;
   $('#vPrev').style.visibility=V.i>0?'visible':'hidden';
@@ -721,7 +734,17 @@ function showV(){
 $('#vClose').onclick=closeViewer;
 $('#vPrev').onclick=()=>{if(V.i>0){V.i--;showV()}};
 $('#vNext').onclick=()=>{if(V.i<V.list.length-1){V.i++;showV()}};
-$('#vPlay').onclick=()=>{const it=V.list[V.i];if(it)playVid(it.k,V.list)};
+$('#vPlay').onclick=()=>{const it=V.list[V.i];if(!it)return;
+  if(window.Android&&Android.playInlineAt&&String(it.k).indexOf('vault:')!==0){
+    if(inlineNative)return;
+    const r=$('#viewer .vimg').getBoundingClientRect();
+    inlineNative=true;
+    $('#vPlay').classList.add('hidden');
+    try{Android.playInlineAt(it.k,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height))}catch(e){inlineNative=false;$('#vPlay').classList.remove('hidden');let b='?';try{b=Android.apkBuild()}catch(_){b='?'}toast('Inline play failed (N0, app '+b+')',4200)}
+    return;
+  }
+  playVid(it.k,V.list);
+};
 
 /* ---------- ALL: expansion + swipe ---------- */
 const A={q:[],hist:[],locked:false,open:false,drag:null};
@@ -1125,6 +1148,7 @@ $('#cMore').onclick=()=>{
 };
 /* ---------- back ---------- */
 window.onBack=function(){
+  if(inlineNative){stopInline();return true}
   if(modalOpen){hideModal();return true}
   if(SEL.on){exitSel();return true}
   if($('#viewer').style.visibility==='visible'&&$('#viewer').style.opacity==='1'){closeViewer();return true}
@@ -1161,7 +1185,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-091057';
+const UI_VERSION='20261206-095546';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1170,7 +1194,7 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.10 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let v='';try{v=Android.apkVer?Android.apkVer():(''+Android.apkBuild())}catch(e){v='web'}$('#ver').textContent='Gallery '+v+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
