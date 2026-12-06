@@ -141,6 +141,11 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
 .stage{position:relative;flex:1;margin:6px 14px;touch-action:none}
 .card{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:26px;overflow:hidden;background:var(--s1);box-shadow:0 14px 34px rgba(0,0,0,.55);will-change:transform}
 .card img{width:100%;height:100%;object-fit:contain;background:#05070a;pointer-events:none;display:block}
+#vinline{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#05070a;pointer-events:none;z-index:1}
+#noph{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:linear-gradient(160deg,#171c26,#0c0f14);color:#8b93a7;font-size:13px;text-align:center;padding:0 30px 150px;pointer-events:none;z-index:0}
+#noph svg{width:44px;height:44px;opacity:.7}
+#stage .card .play{z-index:2}
+#stage .card .meta{z-index:2}
 .card.next{transform:scale(.93) translateY(10px);opacity:.55}
 .card .meta{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.7));font-size:12px;color:#dfe4ee;display:flex;justify-content:space-between;pointer-events:none}
 .card .play{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
@@ -260,6 +265,8 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
     <div class="card next" id="cardN"><img id="imgN" alt=""></div>
     <div class="card" id="card">
       <img id="img" alt="">
+      <video id="vinline" class="hidden" playsinline webkit-playsinline preload="auto"></video>
+      <div class="noph hidden" id="noph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M7 4v16M17 4v16M2.5 9H7M2.5 15H7M17 9h4.5M17 15h4.5"/></svg><span id="nophT">No preview.</span></div>
       <div class="play hidden" id="play"></div>
       <button class="cmore" id="cMore" aria-label="Actions">&middot;&middot;&middot;</button>
       <div class="meta"><span id="mName"></span><span id="mDate"></span></div>
@@ -407,6 +414,21 @@ function playVid(k,list){
   try{Android.openExternal(k,true)}catch(e){}
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1900)}
+
+/* inline video on the sort card: streams from the app via /v (build 13+); older builds fall back to the full player */
+let inlineOK=null;
+function stopInline(){const v=$('#vinline');if(v.dataset.k){delete v.dataset.k;try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}v.classList.add('hidden');$('#img').classList.remove('hidden')}
+function playInline(it){
+  if(!it||!it.v)return;
+  if(String(it.k).indexOf('vault:')===0||inlineOK===false){playVid(it.k,A.q);return}
+  const v=$('#vinline');
+  if(v.dataset.k===it.k){if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it))}else v.pause();return}
+  stopInline();
+  v.dataset.k=it.k;v.src='/v?u='+encodeURIComponent(it.k);
+  v.classList.remove('hidden');$('#img').classList.add('hidden');$('#play').classList.add('hidden');$('#noph').classList.add('hidden');
+  const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it));
+}
+function inlineFail(it){inlineOK=false;stopInline();playVid(it.k,A.q)}
 function assigned(c,album){return items.filter(it=>{const a=S.assign[it.k];return a&&a.c===c&&(album===undefined||(album===null?!a.a:a.a===album))})}
 function albumsOf(c){return S.albums.filter(a=>a.c===c)}
 function albumItems(id){return items.filter(it=>{const a=S.assign[it.k];return a&&a.a===id})}
@@ -675,16 +697,33 @@ function updLeft(){
   $('#left').textContent=A.q.length?A.q.length+' to review':'';
   $('#undo').disabled=!A.hist.length;
 }
+function setCardMedia(img,it){
+  img.dataset.r='';img.classList.remove('hidden');if(img.id==='img')$('#noph').classList.add('hidden');
+  img.onerror=()=>{
+    if(!img.dataset.r){img.dataset.r='1';img.src=src(it,'t')}
+    else{img.classList.add('hidden');if(img.id==='img'){$('#nophT').textContent=it.v?'No preview. Tap to play the video.':'Preview unavailable.';$('#noph').classList.remove('hidden')}}
+  };
+  img.onload=()=>{
+    img.classList.remove('hidden');if(img.id==='img')$('#noph').classList.add('hidden');
+    if(it.v&&img.id==='img'&&img.naturalWidth){
+      try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(img,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0,n=0;
+      for(let i=0;i<d.length;i+=4){s+=d[i]*.299+d[i+1]*.587+d[i+2]*.114;n++}
+      if(s/n<2.5){img.classList.add('hidden');$('#nophT').textContent='No preview. Tap to play the video.';$('#noph').classList.remove('hidden')}}catch(e){}
+    }
+  };
+  img.src=src(it,'b');
+}
 function setCard(){
+  stopInline();
   const it=A.q[0],nx=A.q[1];
   $('#done').classList.toggle('hidden',!!it);$('#crow').classList.toggle('hidden',!it);$('#cMore').classList.toggle('hidden',!it);
   card.style.display=it?'':'none';cardN.style.display=nx?'':'none';
   if(it){
-    $('#img').src=src(it,'b');$('#play').classList.toggle('hidden',!it.v);
+    setCardMedia($('#img'),it);$('#play').classList.toggle('hidden',!it.v);
     $('#mName').textContent=it.n||'';
     $('#mDate').textContent=new Date(it.d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
   }
-  if(nx)$('#imgN').src=src(nx,'b');
+  if(nx)setCardMedia($('#imgN'),nx);
   for(let i=2;i<4;i++)if(A.q[i]){const p=new Image();p.src=src(A.q[i],'b')}
   updLeft();
 }
@@ -714,6 +753,7 @@ function openAll(list,orig){
 function closeAll(){
   if(!A.open||A.locked&&0)return;
   if(pk)return;
+  stopInline();
   const L=$('#all'),x=L.dataset.x,y=L.dataset.y;
   card.style.transition='transform .3s,opacity .25s';card.style.opacity=0;card.style.transform='scale(.9)';
   L.style.transition='clip-path .55s cubic-bezier(.65,0,.2,1)';L.style.clipPath='circle(27px at '+x+'px '+y+'px)';
@@ -783,11 +823,14 @@ function endDrag(){
   else if(d.dx>110||(d.dx>30&&d.v>.6))commit('W');
   else{
     resetInd();
-    if(Math.abs(d.dx)<6&&A.q[0]&&A.q[0].v){playVid(A.q[0].k,A.q)}
+    if(Math.abs(d.dx)<6&&A.q[0]&&A.q[0].v){playInline(A.q[0])}
     card.style.transition='transform .55s var(--spring)';card.style.transform='none';
   }
 }
 stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
+$('#vinline').addEventListener('error',()=>{const v=$('#vinline'),k=v.dataset.k,it=A.q[0];if(k&&it&&it.k===k&&!v.classList.contains('hidden'))inlineFail(it)});
+$('#vinline').addEventListener('pause',()=>{const v=$('#vinline');if(!v.classList.contains('hidden'))$('#play').classList.remove('hidden')});
+$('#vinline').addEventListener('play',()=>$('#play').classList.add('hidden'));
 
 /* ---------- USB ---------- */
 const U={open:false,hasTree:false,ok:false,info:null,media:[],tab:'U',src:'E',alb:null,probing:false,scanning:false,busy:false};
@@ -1075,7 +1118,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-065502';
+const UI_VERSION='20261206-082636';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
