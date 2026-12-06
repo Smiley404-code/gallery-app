@@ -428,16 +428,16 @@ function stopInline(){if(inlineNative){inlineNative=false;try{Android.stopInline
 let probeSt=0;
 function playInline(it){
   if(!it||!it.v)return;
-  if(String(it.k).indexOf('vault:')===0){playVid(it.k,A.q);return}
+  if(String(it.k).indexOf('vault:')===0){toast('Vault videos play from the Vault screen',4200);return}
   if(window.Android&&Android.playInlineAt){
     if(inlineNative)return;
     const r=card.getBoundingClientRect();
     inlineNative=true;
     $('#play').classList.add('hidden');$('#noph').classList.add('hidden');$('#img').classList.add('hidden');
-    try{Android.playInlineAt(it.k,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height))}catch(e){inlineNative=false;$('#img').classList.remove('hidden');toast('Inline video needs Gallery_15 - opening the player',4200);playVid(it.k,A.q)}
+    try{Android.playInlineAt(it.k,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height))}catch(e){inlineNative=false;$('#img').classList.remove('hidden');$('#play').classList.remove('hidden');let b='?';try{b=Android.apkBuild()}catch(_){b='?'}toast('Inline play failed (N0, app '+b+')',4200)}
     return;
   }
-  if(inlineOK===false){playVid(it.k,A.q);return}
+  if(inlineOK===false){let b='?';try{b=Android.apkBuild()}catch(_){b='?'}toast('Inline play is blocked on this app version (app '+b+') - install Gallery_15+',4200);return}
   const v=$('#vinline');
   if(v.dataset.k===it.k){if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it,v.error&&v.error.code))}else v.pause();return}
   stopInline();
@@ -461,7 +461,6 @@ function inlineFail(it,code){
   else if(code===3){m='Phone cannot decode this video (E3, app '+b+')'}
   else{m='Inline play blocked (E'+(code||0)+' P'+probeSt+', app '+b+')'}
   toast(m,4200);
-  playVid(it.k,A.q);
 }
 function assigned(c,album){return items.filter(it=>{const a=S.assign[it.k];return a&&a.c===c&&(album===undefined||(album===null?!a.a:a.a===album))})}
 function albumsOf(c){return S.albums.filter(a=>a.c===c)}
@@ -1162,7 +1161,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-090518';
+const UI_VERSION='20261206-091057';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
