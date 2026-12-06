@@ -160,9 +160,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #cat .hd{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
 .dock{background:var(--s1);border-top-left-radius:24px;border-top-right-radius:24px;padding:10px 0 12px;box-shadow:0 -8px 24px rgba(0,0,0,.4)}
 .dock h3{font-size:13px;color:var(--mu);padding:0 16px 8px;display:flex;justify-content:space-between}
-.hs{display:flex;gap:12px;overflow-x:auto;padding:5px 16px 2px;scrollbar-width:none}
+.hs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:5px 16px 2px;max-height:300px;overflow-y:auto;scrollbar-width:none}
+#dockNew{width:34px;height:34px;border-radius:50%;border:2px dashed var(--mu);color:var(--mu);display:grid;place-items:center;flex:none}
+#dockNew svg{width:18px;height:18px}
 .hs::-webkit-scrollbar{display:none}
-.hs .tile{width:84px;flex:none;animation:none}
+.hs .tile{width:100%;animation:none}
 .hs .tile .cv{border-radius:16px}
 .hs .tile.on .cv{outline:3px solid var(--ok)}
 .hs .tile .nm{font-size:12px}
@@ -204,7 +206,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <button class="big W" id="bW">Work<small id="nW"></small></button>
   </div>
   <div class="hbar"><span id="cTitle"></span><button id="hSel">Select</button><button id="hAll">All videos and photos</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
-  <div class="scroll" id="homeScroll"><div class="dock" id="hDock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div><div id="homeGrid" class="grid"></div></div>
+  <div class="scroll" id="homeScroll"><div class="dock" id="hDock"><h3 style="align-items:center"><span id="dockT">Albums</span><button id="dockNew" aria-label="New album"></button></h3><div class="hs" id="dockRow"></div></div><div id="homeGrid" class="grid"></div></div>
   <button class="usbbox hidden" id="usbBox"><span id="usbBoxN"></span><span id="usbBoxT"></span><i class="ubar"><b id="usbBoxB"></b></i></button>
 </div>
 
@@ -489,8 +491,8 @@ function renderCat(){
     dock.classList.remove('hidden');
     $('#dockT').textContent=NAME[c]+' albums';
     const row=$('#dockRow');row.innerHTML='';
-    const nw=el('button','tile new');nw.innerHTML='<div class="cv">'+PLUS+'</div><div class="nm">New</div>';
-    nw.onclick=()=>newAlbum(c,a=>{cat.album=a.id;renderCat();renderHome()});row.appendChild(nw);
+    const nw=$('#dockNew');nw.innerHTML=PLUS;
+    nw.onclick=()=>newAlbum(c,a=>{cat.album=a.id;renderCat();renderHome()});
     albumsOf(c).forEach(a=>{
       const t=albumTile(a,()=>{cat.album=cat.album===a.id?null:a.id;cat.pickCover=false;renderCat()},()=>albumMenu(a));
       if(cat.album===a.id)t.classList.add('on');row.appendChild(t);
@@ -939,7 +941,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-053444';
+const UI_VERSION='20261206-054029';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
