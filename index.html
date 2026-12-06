@@ -112,6 +112,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .card.next{transform:scale(.93) translateY(10px);opacity:.55}
 .card .meta{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.7));font-size:12px;color:#dfe4ee;display:flex;justify-content:space-between;pointer-events:none}
 .card .play{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
+#viewer .play{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;background:rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.7);display:grid;place-items:center;z-index:2}
+#viewer .play.hidden{display:none}
+#viewer .play:before{content:"";margin-left:6px;border-left:26px solid #fff;border-top:16px solid transparent;border-bottom:16px solid transparent}
 .card .play:before{content:"";margin-left:5px;border-left:22px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent}
 .ind{position:absolute;top:34px;padding:10px 18px;border-radius:18px;font-weight:900;letter-spacing:1px;font-size:18px;opacity:0;pointer-events:none;z-index:5;border:3px solid #fff}
 .ind.L{left:14px;background:rgba(79,140,255,.85);transform:rotate(-8deg)}
@@ -171,15 +174,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 /* ---------- viewer / modal ---------- */
 #viewer{z-index:60;background:#000;opacity:0;transition:opacity .25s;visibility:hidden}
-#viewer .vimg{flex:1;position:relative;display:grid;place-items:center;min-height:0}
-#viewer img{max-width:100%;max-height:100%;object-fit:contain}
+#viewer .vimg{flex:1;position:relative;min-height:0;overflow:hidden}
+#viewer img#vImg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
 #viewer .nav{position:absolute;top:50%;width:46px;height:70px;margin-top:-35px;background:rgba(0,0,0,.35);font-size:28px;display:grid;place-items:center}
 #viewer .nav.l{left:0;border-radius:0 16px 16px 0}
 #viewer .nav.r{right:0;border-radius:16px 0 0 16px}
-#viewer .vact{display:flex;flex-direction:column;gap:8px;padding:10px 16px 18px}
+#viewer .vact{display:flex;flex-direction:column;gap:8px;padding:10px 12px calc(22px + env(safe-area-inset-bottom));position:relative;z-index:3;background:#000;flex:none}
 #viewer .vact .vr{display:flex;gap:8px}
 #viewer .vact .btn.dl{background:rgba(255,84,112,.9);color:#fff}
-#viewer .vact .btn{flex:1;margin:0;text-align:center;font-size:14px;padding:12px 4px}
+#viewer .vact .btn{flex:1;margin:0;text-align:center;font-size:13px;padding:12px 2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:end center;opacity:0;transition:opacity .2s;visibility:hidden}
 #modal .box{width:100%;max-width:520px;background:var(--s1);border-radius:26px 26px 0 0;padding:20px 18px 22px;transform:translateY(40px);transition:transform .35s var(--spring)}
 #modal.show{opacity:1}
@@ -524,7 +527,7 @@ $('#cMenu').onclick=()=>{const a=S.albums.find(x=>x.id===cat.album);if(a)albumMe
 
 /* ---------- viewer ---------- */
 const V={list:[],i:0,opt:{}};
-function openViewer(list,i,opt){if(list[i]&&list[i].v){playVid(list[i].k,list);return}V.list=list;V.i=i;V.opt=opt||{};const v=$('#viewer');v.style.visibility='visible';v.offsetHeight;v.style.opacity=1;showV()}
+function openViewer(list,i,opt){V.list=list;V.i=i;V.opt=opt||{};const v=$('#viewer');v.style.visibility='visible';v.offsetHeight;v.style.opacity=1;showV()}
 function closeViewer(){const v=$('#viewer');v.style.opacity=0;setTimeout(()=>{if(v.style.opacity==='0')v.style.visibility='hidden'},260);if(V.opt.usb)renderUsb();else renderHome()}
 function showV(){
   const it=V.list[V.i];if(!it){closeViewer();return}
@@ -536,9 +539,10 @@ function showV(){
   $('#vNext').style.visibility=V.i<V.list.length-1?'visible':'hidden';
   const act=$('#vAct');act.innerHTML='';
   const row1=el('div','vr');
-  [['Delete',()=>actDelete([it]),'dl'],['Copy',()=>actDest('copy',[it])],['Move',()=>actDest('move',[it])],['Rename',()=>actRename(it)]].forEach(x=>{const b=el('button','btn alt'+(x[2]?' dl':''));b.textContent=x[0];b.onclick=x[1];row1.appendChild(b)});
+  [['Delete',()=>actDelete([it]),'dl'],['Copy',()=>actDest('copy',[it])],['Move',()=>actDest('move',[it])],['Share',()=>{try{if(Android.shareItem){Android.shareItem(it.k,!!it.v);return}}catch(e){}toast('Share needs the newest app (Gallery_11)')}]].forEach(x=>{const b=el('button','btn alt'+(x[2]?' dl':''));b.textContent=x[0];b.onclick=x[1];row1.appendChild(b)});
   act.appendChild(row1);
   const row2=el('div','vr');act.appendChild(row2);
+  {const rn=el('button','btn alt');rn.textContent='Rename';rn.onclick=()=>actRename(it);row2.appendChild(rn)}
   if(a){
     const al=a.a&&S.albums.find(x=>x.id===a.a);
     const m=el('button','btn alt');m.textContent=(al?al.name:'No album')+' \u00b7 Change';
@@ -549,7 +553,7 @@ function showV(){
       toast('Moved back to unsorted');showV()};
     row2.appendChild(m);row2.appendChild(r);
   }else{
-    const t=el('div');t.style.cssText='color:var(--mu);font-size:13px';t.textContent='Not sorted yet. Use Move > Label only to add it to an album.';row2.appendChild(t);
+    [['P','Personal album'],['W','Work album']].forEach(x=>{const b=el('button','btn alt');b.textContent=x[1];b.onclick=()=>openPicker(x[0],aid=>{S.assign[it.k]={c:x[0],a:aid,t:Date.now()};save();showV();toast('Added to '+NAME[x[0]])},null);row2.appendChild(b)});
   }
 }
 $('#vClose').onclick=closeViewer;
@@ -963,7 +967,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-060731';
+const UI_VERSION='20261206-061819';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
