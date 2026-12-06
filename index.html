@@ -998,7 +998,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-062537';
+const UI_VERSION='20261206-062823';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1007,7 +1007,7 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.11.1 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.1 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
