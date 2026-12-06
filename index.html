@@ -242,7 +242,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
     <button class="plus" id="bAll" aria-label="All"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="big W" id="bW">Work<small id="nW"></small></button>
   </div>
-  <div class="tools" id="tools"><button id="tSearch">Search</button><button id="tSort">Sort</button><button id="tFilter">Filter</button><button id="tGrid">Grid 3</button><button id="tTrash">Trash</button><button id="tSet">Settings</button></div>
+  <div class="tools" id="tools"><button id="tSearch">Search</button><button id="tSort">Sort</button><button id="tFilter">Filter</button><button id="tGrid">Grid 3</button><button id="tPriv">Private</button><button id="tTrash">Trash</button><button id="tSet">Settings</button></div>
   <div id="sbar" class="hidden"><div class="sr"><input id="sIn" placeholder="Search name, type, album, date" autocomplete="off"><button id="sClose" class="chips" style="padding:10px 14px;border-radius:14px;background:var(--s1);font-weight:700;font-size:13px">Close</button></div><div id="sSug"></div></div>
   <div class="hbar"><span id="cTitle"></span><button id="hSel">Select</button><button id="hAll">All videos and photos</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
   <div class="scroll" id="homeScroll"><div class="dock" id="hDock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div><div id="homeGrid" class="grid"></div></div>
@@ -304,6 +304,12 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
 </div>
 
 
+<div id="vault" class="layer" style="z-index:55;visibility:hidden;transform:translateY(100%);transition:transform .4s var(--ease)">
+  <div class="bar"><button class="ib" id="vtBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl">Private album</div><button class="ib" id="vtSel" style="width:auto;padding:0 14px;border-radius:21px;font-size:13px;font-weight:700">Select</button></div>
+  <div id="vtInfo" style="padding:4px 18px 10px;font-size:12px;color:var(--mu)"></div>
+  <div class="scroll"><div class="grid" id="vtGrid"></div></div>
+  <div id="vtAct" style="display:none;align-items:center;gap:8px;padding:10px 14px 16px;background:var(--s1)"><b id="vtN" style="flex:1;font-size:13px"></b><button class="btn alt" id="vtUn" style="flex:none;padding:12px 18px">Unhide</button><button class="btn danger" id="vtDel" style="flex:none;padding:12px 18px">Delete forever</button></div>
+</div>
 <div id="trash" class="layer" style="z-index:66;visibility:hidden;transform:translateY(100%);transition:transform .4s var(--ease)">
   <div class="bar"><button class="ib" id="trBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl">Recycle bin</div><button class="ib" id="trEmpty" style="width:auto;padding:0 14px;border-radius:21px;font-size:13px;font-weight:700">Empty</button></div>
   <div id="trInfo" style="padding:4px 18px 10px;font-size:12px;color:var(--mu)"></div>
@@ -319,7 +325,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
   <div class="vact" id="vAct"></div>
 </div>
 
-<div id="selBar"><div class="r1"><b id="selN"></b><button id="selAll">Select all</button><button id="selMore">More</button><button id="selX">Cancel</button></div><div class="r2"><button id="selCopy">Copy</button><button id="selCut">Cut</button><button id="selMove">Move</button><button id="selRen">Rename</button><button class="dl" id="selDel">Delete</button></div><div class="r3"><button id="selShare">Share</button><button id="selFav">Favorite</button><button id="selAlb">Album</button><button id="selCopyTo">Copy to...</button></div></div>
+<div id="selBar"><div class="r1"><b id="selN"></b><button id="selAll">Select all</button><button id="selMore">More</button><button id="selX">Cancel</button></div><div class="r2"><button id="selCopy">Copy</button><button id="selCut">Cut</button><button id="selMove">Move</button><button id="selRen">Rename</button><button class="dl" id="selDel">Delete</button></div><div class="r3"><button id="selShare">Share</button><button id="selFav">Favorite</button><button id="selAlb">Album</button><button id="selCopyTo">Copy to...</button><button id="selHide">Hide</button></div></div>
 <div id="cbBar"><b id="cbT"></b><button id="cbPaste">Paste</button><button id="cbX">Cancel</button></div>
 <div id="busy"><div id="busyT">Working...</div></div>
 <div id="modal"><div class="box" id="mBox"></div></div>
@@ -340,10 +346,11 @@ S.exp={};
 try{const s=JSON.parse(Android.loadState());if(s&&typeof s==='object'){S.assign=s.assign||{};S.albums=s.albums||[];S.exp=s.exp||{};S.fav=s.fav||{};S.del=s.del||{};S.cfg=s.cfg||{};S.recent=s.recent||[]}}catch(e){}
 function save(){try{Android.saveState(JSON.stringify(S))}catch(e){}}
 const uid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const src=(it,s)=>'/i?u='+encodeURIComponent(it.k)+'&v='+it.v+'&s='+(s||'t');
+const src=(it,s)=>it.vid?'/vt?id='+it.vid+'&v='+it.v+'&s='+(s||'t'):'/i?u='+encodeURIComponent(it.k)+'&v='+it.v+'&s='+(s||'t');
 const dur=ms=>{const t=Math.round(ms/1000),m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s};
 
 function playVid(k,list){
+  if(typeof k==='string'&&k.indexOf('vault:')===0){try{Android.vaultPlay(k.slice(6))}catch(e){toast('Needs the newest app')}return}
   try{if(window.Android&&Android.playVideos&&list){const vs=list.filter(x=>x.v);const i=Math.max(0,vs.findIndex(x=>x.k===k));Android.playVideos(JSON.stringify(vs.map(x=>x.k)),i);return}}catch(e){}
   try{if(window.Android&&Android.playVideo){Android.playVideo(k);return}}catch(e){}
   try{Android.openExternal(k,true)}catch(e){}
@@ -584,6 +591,8 @@ function showV(){
   $('#vPrev').style.visibility=V.i>0?'visible':'hidden';
   $('#vNext').style.visibility=V.i<V.list.length-1?'visible':'hidden';
   const act=$('#vAct');act.innerHTML='';
+  ['#vFav','#vMore'].forEach(q=>$(q).style.visibility=it.vid?'hidden':'visible');
+  if(it.vid){vaultActs(act,it);return}
   const row1=el('div','vr');
   [['Delete',()=>actDelete([it]),'dl'],['Copy',()=>actDest('copy',[it])],['Move',()=>actDest('move',[it])],['Share',()=>{try{if(Android.shareItem){Android.shareItem(it.k,!!it.v);return}}catch(e){}toast('Share needs the newest app (Gallery_11)')}]].forEach(x=>{const b=el('button','btn alt'+(x[2]?' dl':''));b.textContent=x[0];b.onclick=x[1];row1.appendChild(b)});
   act.appendChild(row1);
@@ -1014,7 +1023,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-063741';
+const UI_VERSION='20261206-064423';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1023,7 +1032,7 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.3 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.4 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
@@ -1040,7 +1049,7 @@ function applyCfg(){
   const g=$('#tGrid');if(g)g.textContent='Grid '+CFG.cols;
 }
 const SORTS=[['new','Newest first'],['old','Oldest first'],['az','Name A-Z'],['za','Name Z-A'],['large','Largest file first'],['small','Smallest file first'],['mod','Recently modified']];
-const FILTERS=[['all','All media'],['photo','Photos'],['video','Videos'],['shot','Screenshots'],['gif','GIFs'],['fav','Favorites'],['large','Large files (10 MB+)']];
+const FILTERS=[['all','All media'],['photo','Photos'],['video','Videos'],['shot','Screenshots'],['gif','GIFs'],['fav','Favorites'],['large','Large files (10 MB+)'],['hid','Hidden files (private album)']];
 const Q={on:false,q:''};
 const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
 const extOf=n=>{const i=(n||'').lastIndexOf('.');return i>0?n.slice(i+1).toLowerCase():''};
@@ -1084,7 +1093,7 @@ const grouped=()=>CFG.group&&(CFG.sort==='new'||CFG.sort==='old'||CFG.sort==='mo
 /* tools row */
 function pickFrom(title,arr,cur,set){sheet(title,arr.map(x=>[(cur===x[0]?'\u2713 ':'')+x[1],()=>{set(x[0])}]))}
 $('#tSort').onclick=()=>pickFrom('Sort by',SORTS,CFG.sort,v=>{CFG.sort=v;saveCfg();applyCfg();renderCat();if(v==='large'||v==='small')sizeNote()});
-$('#tFilter').onclick=()=>pickFrom('Filter',FILTERS,CFG.filter,v=>{CFG.filter=v;saveCfg();applyCfg();renderCat();if(v==='large')sizeNote()});
+$('#tFilter').onclick=()=>pickFrom('Filter',FILTERS,CFG.filter,v=>{if(v==='hid'){openVault();return}CFG.filter=v;saveCfg();applyCfg();renderCat();if(v==='large')sizeNote()});
 function sizeNote(){if(!items.some(i=>i.sz))toast('File sizes need the newest app')}
 $('#tGrid').onclick=()=>{CFG.cols=CFG.cols>=5?2:CFG.cols+1;saveCfg();applyCfg();toast(CFG.cols+' columns')};
 /* search */
@@ -1166,6 +1175,8 @@ function openSettings(){
   R.appendChild(seg('Confirm before delete',[[1,'On'],[0,'Off']],CFG.confirmDel?1:0,v=>CFG.confirmDel=!!+v));
   R.appendChild(seg('Default sort',SORTS.slice(0,4),CFG.sort,v=>CFG.sort=v));
   R.appendChild(seg('Default filter',FILTERS.slice(0,3),CFG.filter,v=>CFG.filter=v));
+  const pv=el('div','srow');pv.innerHTML='<span>Privacy</span><div class="seg"><button id="sPin">Change PIN</button><button id="sBio"></button></div>';R.appendChild(pv);
+  $('#sBio').textContent='Fingerprint: '+(CFG.bio===false?'Off':'On');$('#sBio').onclick=()=>{CFG.bio=CFG.bio===false;saveCfg();openSettings()};$('#sPin').onclick=()=>{hideModal();setTimeout(changePin,200)};
   const tb=el('div','srow');tb.innerHTML='<span>Trash</span><b style="font-size:12px;color:var(--mu)">Deleted phone photos and videos stay in the recycle bin for about 30 days (Android sets this). Open it with the Trash button.</b>';R.appendChild(tb);
   const ab=el('div','srow');ab.innerHTML='<span>About</span><b style="font-size:12px;color:var(--mu)"></b>';ab.children[1].textContent=$('#ver').textContent;R.appendChild(ab);
   $('#sOk').onclick=hideModal;
@@ -1237,7 +1248,7 @@ $('#selCopyTo').onclick=()=>actDest('copy',selItems());
 $('#vMore').onclick=()=>{
   const it=V.list[V.i];if(!it)return;
   const o=[['Share',()=>shareList([it])],['Copy',()=>cbSet('copy',[it])],['Cut',()=>cbSet('cut',[it])],['Move to...',()=>actDest('move',[it])],['Rename',()=>actRename(it)],
-    [S.fav[it.k]?'Remove from favorites':'Add to favorites',()=>favList([it])],['Add to album',()=>albumList([it])],['File details',()=>showDetails(it)]];
+    [S.fav[it.k]?'Remove from favorites':'Add to favorites',()=>favList([it])],['Add to album',()=>albumList([it])],['File details',()=>showDetails(it)],['Hide (private album)',()=>hideItems([it])]];
   if(it.v){o.push(['Play',()=>playVid(it.k,V.list)]);o.push(['Extract thumbnail',()=>{try{if(Android.extractThumb){Android.extractThumb(it.k);toast('Saving thumbnail...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}])}
   else o.push(['Set as wallpaper',()=>{try{if(Android.setWallpaper){Android.setWallpaper(it.k);toast('Setting wallpaper...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}]);
   o.push(['Delete',()=>actDelete([it]),1]);
@@ -1289,6 +1300,105 @@ $('#trBack').onclick=closeTrash;
 $('#trRest').onclick=()=>trRun([...TR.sel],true);
 $('#trDel').onclick=()=>confirmBox('Delete forever?',TR.sel.size+' item(s) will be permanently deleted. This can\'t be undone. Android will also ask you to allow it.','Delete forever',()=>trRun([...TR.sel],false));
 $('#trEmpty').onclick=()=>confirmBox('Empty the recycle bin?','All '+TR.items.length+' item(s) will be permanently deleted. This can\'t be undone. Android will also ask you to allow it.','Empty bin',()=>trRun(TR.items.map(i=>i.k),false));
+
+/* ---------- stage 4: private album ---------- */
+const VT={items:[],unlocked:false,sel:new Set(),selOn:false,after:null,bioWait:false};
+function nat(){try{return !!(Android.pinHas&&Android.vaultAdd)}catch(e){return false}}
+function pinModal(title,sub,cb,extra){
+  showModal('<h3></h3><p style="margin:-4px 0 12px;font-size:12px;color:var(--mu)"></p><input id="pinIn" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="off" style="text-align:center;letter-spacing:6px;font-size:20px"><div class="row"><button class="btn alt" id="pinX">Cancel</button><button class="btn" id="pinOk">OK</button></div>');
+  $('#mBox h3').textContent=title;$('#mBox p').textContent=sub||'';
+  if(extra){const b=el('button','opt');b.textContent=extra[0];b.onclick=()=>{hideModal();extra[1]()};$('#mBox').appendChild(b)}
+  const go=()=>{const v=$('#pinIn').value;hideModal();setTimeout(()=>cb(v),150)};
+  $('#pinOk').onclick=go;$('#pinX').onclick=hideModal;$('#pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  setTimeout(()=>$('#pinIn').focus(),250);
+}
+function setupPin(done){
+  pinModal('Create a PIN','4 to 8 digits. It protects the private album.',p1=>{
+    if(!/^\d{4,8}$/.test(p1)){toast('Use 4 to 8 digits');return}
+    pinModal('Confirm PIN','',p2=>{if(p1!==p2){toast('PINs did not match');return}
+      let ok=false;try{ok=Android.pinSet(p1)}catch(e){}
+      if(ok){VT.unlocked=true;toast('PIN saved');done()}else toast('Could not save the PIN')})});
+}
+function unlock(done){
+  const tryPin=()=>pinModal('Private album','Enter your PIN',p=>{
+    let r=0;try{r=Android.pinCheck(p)}catch(e){}
+    if(r===1){VT.unlocked=true;done()}else if(r<0){toast('Too many tries. Wait '+(-r)+' s')}else{toast('Wrong PIN');setTimeout(tryPin,950)}
+  },bio?['Use fingerprint / face',()=>{VT.bioWait=true;VT.after=done;Android.bioAuth()}]:null);
+  let bio=false;try{bio=CFG.bio!==false&&Android.bioAvailable()}catch(e){}
+  tryPin();
+  if(bio){VT.bioWait=true;VT.after=done;try{Android.bioAuth()}catch(e){}}
+}
+window.bioResult=function(ok){if(!VT.bioWait)return;VT.bioWait=false;if(ok&&VT.after){hideModal();VT.unlocked=true;const f=VT.after;VT.after=null;setTimeout(f,200)}};
+function gate(done){
+  if(!nat()){toast('The private album needs the newest app (Gallery_12)');return}
+  if(VT.unlocked){done();return}
+  if(Android.pinHas())unlock(done);else setupPin(done);
+}
+function lockVault(){VT.unlocked=false;try{Android.secure(false)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){VT.unlocked=false;if($('#vault').style.visibility==='visible')closeVault(true)}});
+function openVault(){
+  gate(()=>{
+    try{Android.secure(true)}catch(e){}
+    const L=$('#vault');L.style.visibility='visible';L.offsetHeight;L.style.transform='translateY(0)';loadVault();
+  });
+}
+function closeVault(quick){const L=$('#vault');L.style.transform='translateY(100%)';VT.selOn=false;VT.sel.clear();setTimeout(()=>{L.style.visibility='hidden'},quick?0:400);lockVault();if($('#viewer').style.visibility==='visible')closeViewer()}
+function loadVault(){
+  try{VT.items=JSON.parse(Android.vaultList()).map(m=>({k:'vault:'+m.id,vid:m.id,v:m.v,n:m.n,d:m.d||0,sz:m.sz,du:0}))}catch(e){VT.items=[]}
+  VT.items.sort((a,b)=>b.d-a.d);renderVault();
+}
+function renderVault(){
+  const g=$('#vtGrid');g.innerHTML='';
+  const n=VT.items.length;
+  $('#vtInfo').textContent=n?n+' private item'+(n===1?'':'s')+'. Encrypted on this phone and hidden from the gallery.':'Nothing here yet. In the gallery, select photos or videos and tap Hide.';
+  VT.items.forEach(it=>{
+    const b=el('button','cell');const im=new Image();im.alt='';im.onload=()=>im.classList.add('ok');im.onerror=()=>im.classList.add('ok');im.src=src(it,'t');b.appendChild(im);
+    if(it.v)b.appendChild(el('span','vb','Video'));
+    if(VT.sel.has(it.vid)){b.classList.add('sel');b.appendChild(el('i','ck','\u2713'))}
+    b.onclick=()=>{if(VT.selOn){if(VT.sel.has(it.vid))VT.sel.delete(it.vid);else VT.sel.add(it.vid);renderVault()}else{V.list=VT.items;V.i=VT.items.indexOf(it);V.opt={vault:true};const v=$('#viewer');v.style.visibility='visible';v.offsetHeight;v.style.opacity=1;showV()}};
+    g.appendChild(b);
+  });
+  $('#vtSel').textContent=VT.selOn?'Done':'Select';
+  $('#vtN').textContent=VT.selOn?VT.sel.size+' selected':'';
+  $('#vtAct').style.display=VT.selOn?'flex':'none';
+  $('#vtUn').disabled=$('#vtDel').disabled=!VT.sel.size;
+}
+$('#vtBack').onclick=()=>closeVault();
+$('#vtSel').onclick=()=>{VT.selOn=!VT.selOn;VT.sel.clear();renderVault()};
+function vaultUnhide(ids){if(!ids.length)return;toast('Unhiding...');try{Android.vaultRestore(JSON.stringify(ids))}catch(e){toast('Needs the newest app')}}
+function vaultErase(ids){if(!ids.length)return;confirmBox('Delete forever?',ids.length+' private item(s) will be permanently deleted. This can\'t be undone.','Delete forever',()=>{try{Android.vaultDelete(JSON.stringify(ids))}catch(e){toast('Needs the newest app')}})}
+$('#vtUn').onclick=()=>vaultUnhide([...VT.sel]);
+$('#vtDel').onclick=()=>vaultErase([...VT.sel]);
+window.vaultGone=function(op,ids){
+  const s=new Set(ids);VT.items=VT.items.filter(i=>!s.has(i.vid));VT.sel.clear();if(!VT.items.length)VT.selOn=false;
+  if(V.opt&&V.opt.vault&&$('#viewer').style.visibility==='visible'){V.list=VT.items;if(!V.list.length)closeViewer();else{if(V.i>=V.list.length)V.i=V.list.length-1;showV()}}
+  renderVault();toast((op==='restore'?'Unhidden: ':'Deleted: ')+ids.length+(op==='restore'?'. Restored to Pictures/Gallery/Restored.':''));
+  if(op==='restore')window.reloadMedia();
+};
+function vaultActs(act,it){
+  const r=el('div','vr');
+  [['Unhide',()=>vaultUnhide([it.vid])],['Delete forever',()=>vaultErase([it.vid]),'dl']].forEach(x=>{const b=el('button','btn alt'+(x[2]?' dl':''));b.textContent=x[0];b.onclick=x[1];r.appendChild(b)});
+  act.appendChild(r);
+}
+/* hide from gallery */
+function hideItems(list){
+  const ph=list.filter(i=>!isUsbK(i.k)),n=list.length-ph.length;
+  if(!ph.length){toast('USB items can\'t be hidden yet');return}
+  gate(()=>confirmBox('Hide '+ph.length+' item'+(ph.length===1?'':'s')+'?','They are encrypted into the private album and removed from the gallery. Android will ask you to allow deleting the originals.'+(n?' '+n+' USB item(s) are skipped.':''),'Hide',()=>{exitSel();try{Android.vaultAdd(JSON.stringify(ph.map(i=>({k:i.k,n:i.n,v:i.v,d:i.d}))));toast('Encrypting...')}catch(e){toast('Needs the newest app (Gallery_12)')}}));
+}
+window.vaultDone=function(keys,deleted){
+  if(!keys.length){toast('Nothing was hidden');return}
+  toast(deleted?keys.length+' hidden':keys.length+' encrypted, but Android did not delete the originals. Delete them from the gallery or remove them from the private album.');
+  window.reloadMedia();
+  if($('#viewer').style.visibility==='visible'){V.list=V.list.filter(x=>keys.indexOf(x.k)<0);if(!V.list.length)closeViewer();else{if(V.i>=V.list.length)V.i=V.list.length-1;showV()}}
+  if($('#vault').style.visibility==='visible')loadVault();
+};
+$('#tPriv').onclick=openVault;
+$('#selHide').onclick=()=>hideItems(selItems());
+function changePin(){
+  gate(()=>pinModal('New PIN','4 to 8 digits',p1=>{if(!/^\d{4,8}$/.test(p1)){toast('Use 4 to 8 digits');return}
+    pinModal('Confirm new PIN','',p2=>{if(p1!==p2){toast('PINs did not match');return}let ok=false;try{ok=Android.pinSet(p1)}catch(e){}toast(ok?'PIN changed':'Could not change the PIN')})}));
+}
 
 window.reloadMedia();
 try{Android.uiOk();setTimeout(()=>Android.checkUpdate(UI_VERSION,false),2500)}catch(e){}
