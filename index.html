@@ -29,6 +29,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .chips button.on{background:var(--ok);color:#04130e}
 .hbar{display:flex;align-items:center;gap:8px;padding:0 16px 6px}
 .hbar #cTitle{flex:1;font-weight:700;font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hSel{font-size:12px;font-weight:700;color:var(--tx);background:var(--s1);padding:7px 14px;border-radius:14px;flex:none}
 #hAll{font-size:12px;font-weight:700;color:var(--tx);background:var(--s1);padding:7px 12px;border-radius:14px;flex:none}
 #hAll.on{color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
 .dock{background:none;border-radius:0;box-shadow:none;padding:2px 0 10px}
@@ -136,7 +137,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #picker.pnl .bar .ib{width:32px;height:32px}
 #picker.pnl .bar .ttl{font-size:13px}
 #picker.pnl .pgrid{gap:8px;padding:4px 10px 8px}
-#picker.pnl .scroll{overflow-y:auto}
+#picker.pnl .scroll{overflow-y:auto;flex:none;max-height:var(--pmax,176px)}
 #picker.pnl .foot{padding:4px 10px 10px}
 #picker.pnl .foot .btn{padding:10px 6px;font-size:13px}
 #picker.pnl .tile .nm{font-size:12px}
@@ -202,7 +203,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <button class="plus" id="bAll" aria-label="All"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="big W" id="bW">Work<small id="nW"></small></button>
   </div>
-  <div class="hbar"><span id="cTitle"></span><button id="hAll">New</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
+  <div class="hbar"><span id="cTitle"></span><button id="hSel">Select</button><button id="hAll">All videos and photos</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
   <div class="scroll" id="homeScroll"><div class="dock" id="hDock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div><div id="homeGrid" class="grid"></div></div>
   <button class="usbbox hidden" id="usbBox"><span id="usbBoxN"></span><span id="usbBoxT"></span><i class="ubar"><b id="usbBoxB"></b></i></button>
 </div>
@@ -237,6 +238,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <div class="bar">
     <button class="ib" id="uBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="ttl" id="uTitle">USB drive</div>
+    <button class="ib" id="uSel" style="width:auto;padding:0 14px;border-radius:21px;font-size:13px;font-weight:700">Select</button>
     <button class="ib" id="uMenu" aria-label="USB options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
   </div>
   <div id="uStore"></div>
@@ -464,10 +466,11 @@ function renderCat(){
   const al=(c!=='A'&&cat.album)?S.albums.find(a=>a.id===cat.album):null;
   if(cat.album&&!al)cat.album=null;
   let list,title;
-  if(c==='A'){list=items.filter(it=>!S.assign[it.k]);title='New, not sorted yet'}
+  if(c==='A'){list=items.filter(it=>!S.assign[it.k]);title='Unsorted'}
   else{list=cat.album?albumItems(cat.album):assigned(c);title=al?NAME[c]+' / '+al.name:NAME[c]}
   $('#cTitle').textContent=title+' \u00b7 '+list.length;
   $('#cMenu').style.visibility=al?'visible':'hidden';
+  cat.cur=list;
   const box=$('#homeGrid');
   if(!list.length){
     if(box._io){box._io.disconnect();box._io=null}
@@ -505,6 +508,7 @@ function closeCat(){
 }
 $('#bP').onclick=()=>openCat('P');$('#bW').onclick=()=>openCat('W');
 $('#hAll').onclick=()=>openCat('A');
+$('#hSel').onclick=()=>{if(SEL.on){exitSel();return}if(!(cat.cur&&cat.cur.length)){toast('Nothing to select');return}startSel(cat.cur);toast('Tap photos to select')};
 $('#cMenu').onclick=()=>{const a=S.albums.find(x=>x.id===cat.album);if(a)albumMenu(a)};
 
 /* ---------- viewer ---------- */
@@ -667,7 +671,7 @@ function openUsb(){
   if(SEL.on)exitSel();
   U.open=true;
   try{U.hasTree=Android.usbHasTree()}catch(e){U.hasTree=false}
-  const L=$('#usb');L.style.top=Math.round($('.navrow').getBoundingClientRect().bottom)+'px';L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
+  const L=$('#usb');L.style.top='0px';L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
   L.style.transition='';L.style.transform='translateY(0)';
   if(U.hasTree&&!U.media.length&&!U.scanning)startScan();else renderUsb();
 }
@@ -706,6 +710,7 @@ function storeBox(){
 }
 function renderUsb(){
   storeBox();
+  $('#uSel').style.visibility=U.media.length?'visible':'hidden';
   U.src='E';$('#uSrc').classList.add('hidden');
   const top=$('#uTop'),tabs=$('#uTabs'),act=$('#uAct'),grid_=$('#uGrid');
   $('#uMenu').style.visibility=U.hasTree?'visible':'hidden';
@@ -786,6 +791,7 @@ window.exportDone=function(){
   toast(ok+' copied'+(U.exDel?', '+U.exDel+' removed from USB':'')+(U.exFail?', '+U.exFail+' failed (left untouched)':''));
   window.reloadMedia();renderUsb();
 };
+$('#uSel').onclick=()=>{if(SEL.on){exitSel();return}const l=ulist();if(!l.length){toast('Nothing to select');return}startSel(l);toast('Tap photos to select')};
 $('#bUsb').onclick=openUsb;$('#uBack').onclick=closeUsb;
 $('#uMenu').onclick=()=>{
   if(U.busy)return;
@@ -933,7 +939,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-004916';
+const UI_VERSION='20261206-053444';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
