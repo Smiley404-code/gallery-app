@@ -425,6 +425,11 @@ function toast(m,d){const t=$('#toast');t.textContent=m;t.classList.add('show');
 
 /* inline video on the sort card: streams from the app via /v (build 13+); older builds fall back to the full player */
 let inlineOK=null,inlineNative=false;
+function nativeInlayAt(it,r){
+  const dpr=window.devicePixelRatio||1;
+  if(Android.playInlineAtPx)Android.playInlineAtPx(it.k,Math.round(r.left*dpr),Math.round(r.top*dpr),Math.round(r.width*dpr),Math.round(r.height*dpr));
+  else Android.playInlineAt(it.k,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height));
+}
 function stopInline(){if(inlineNative){inlineNative=false;try{Android.stopInline()}catch(e){}}const v=$('#vinline');if(v.dataset.k){delete v.dataset.k;try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}v.classList.add('hidden');$('#vprog').classList.add('hidden');$('#vprogB').style.width='0';$('#img').classList.remove('hidden')}
 let probeSt=0;
 function playInline(it){
@@ -435,7 +440,7 @@ function playInline(it){
     const r=card.getBoundingClientRect();
     inlineNative=true;
     $('#play').classList.add('hidden');$('#noph').classList.add('hidden');$('#img').classList.add('hidden');
-    try{Android.playInlineAt(it.k,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height))}catch(e){inlineNative=false;$('#img').classList.remove('hidden');$('#play').classList.remove('hidden');let b='?';try{b=Android.apkBuild()}catch(_){b='?'}toast('Inline play failed (N0, app '+b+')',4200)}
+    try{nativeInlayAt(it,r)}catch(e){inlineNative=false;$('#img').classList.remove('hidden');$('#play').classList.remove('hidden');let b='?';try{b=Android.apkBuild()}catch(_){b='?'}toast('Inline play failed (N0, app '+b+')',4200)}
     return;
   }
   if(inlineOK===false){let b='?';try{b=Android.apkBuild()}catch(_){b='?'}toast('Inline play is blocked on this app version (app '+b+') - install Gallery_15+',4200);return}
@@ -448,6 +453,18 @@ function playInline(it){
   v.classList.remove('hidden');$('#vprog').classList.remove('hidden');$('#img').classList.add('hidden');$('#play').classList.add('hidden');$('#noph').classList.add('hidden');
   const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it,v.error&&v.error.code));
 }
+window.inlineNav=function(dir){
+  stopInline();
+  if(A.open){
+    if(dir>0)neutral();else undo();
+    setTimeout(()=>{const it=A.q[0];if(A.open&&it&&it.v)playInline(it)},520);
+    return;
+  }
+  if($('#viewer').style.visibility==='visible'){
+    if(dir>0){if(V.i<V.list.length-1){V.i++;showV()}}else if(V.i>0){V.i--;showV()}
+    setTimeout(()=>{const it=V.list[V.i];if($('#viewer').style.visibility==='visible'&&it&&it.v)$('#vPlay').click()},180);
+  }
+};
 window.nativeSwipe=function(c){
   stopInline();
   if(A.open){if(c==='N')neutral();else commit(c);return}
@@ -740,7 +757,7 @@ $('#vPlay').onclick=()=>{const it=V.list[V.i];if(!it)return;
     const r=$('#viewer .vimg').getBoundingClientRect();
     inlineNative=true;
     $('#vPlay').classList.add('hidden');
-    try{Android.playInlineAt(it.k,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height))}catch(e){inlineNative=false;$('#vPlay').classList.remove('hidden');let b='?';try{b=Android.apkBuild()}catch(_){b='?'}toast('Inline play failed (N0, app '+b+')',4200)}
+    try{nativeInlayAt(it,r)}catch(e){inlineNative=false;$('#vPlay').classList.remove('hidden');let b='?';try{b=Android.apkBuild()}catch(_){b='?'}toast('Inline play failed (N0, app '+b+')',4200)}
     return;
   }
   playVid(it.k,V.list);
@@ -1185,7 +1202,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-095546';
+const UI_VERSION='20261206-101042';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
