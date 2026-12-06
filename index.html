@@ -130,14 +130,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 /* ---------- album picker ---------- */
 #pScrim{position:fixed;top:0;left:0;right:0;bottom:0;z-index:69;display:none}
-#picker.pnl{top:128px;bottom:auto;height:auto;max-height:56vh;width:52%;border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.65);border:1.5px solid rgba(255,255,255,.18);overflow:hidden}
+#picker.pnl{top:96px;bottom:200px;height:auto;max-height:none;width:36%;border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.65);border:1.5px solid rgba(255,255,255,.18);overflow:hidden}
 #picker.pnl.PL{left:8px;right:auto}
 #picker.pnl.PR{right:8px;left:auto}
 #picker.pnl .bar{padding:8px 8px 2px}
 #picker.pnl .bar .ib{width:32px;height:32px}
 #picker.pnl .bar .ttl{font-size:13px}
 #picker.pnl .pgrid{gap:8px;padding:4px 10px 8px}
-#picker.pnl .scroll{overflow-y:auto;flex:none;max-height:var(--pmax,176px)}
+#picker.pnl .scroll{overflow-y:auto;flex:1;min-height:0}
+#picker.pnl .pgrid{grid-template-columns:1fr}
 #picker.pnl .foot{padding:4px 10px 10px}
 #picker.pnl .foot .btn{padding:10px 6px;font-size:13px}
 #picker.pnl .tile .nm{font-size:12px}
@@ -939,7 +940,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-054523';
+const UI_VERSION='20261206-054702';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
