@@ -239,6 +239,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <div class="bar">
     <button class="ib" id="uBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="ttl" id="uTitle">USB drive</div>
+    <button class="ib" id="uPlus" aria-label="Sort USB photos" style="width:42px;font-size:26px;font-weight:700;line-height:1">+</button>
     <button class="ib" id="uSel" style="width:auto;padding:0 14px;border-radius:21px;font-size:13px;font-weight:700">Select</button>
     <button class="ib" id="uMenu" aria-label="USB options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
   </div>
@@ -677,7 +678,7 @@ function openUsb(){
   if(SEL.on)exitSel();
   U.open=true;
   try{U.hasTree=Android.usbHasTree()}catch(e){U.hasTree=false}
-  const L=$('#usb');L.style.top=Math.round($('.navrow').getBoundingClientRect().bottom)+'px';L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
+  const L=$('#usb');L.style.top='0px';L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
   L.style.transition='';L.style.transform='translateY(0)';
   if(U.hasTree&&!U.media.length&&!U.scanning)startScan();else renderUsb();
 }
@@ -718,7 +719,7 @@ function storeBox(){
 function renderUsb(){
   storeBox();
   usbNav();
-  $('#uSel').style.visibility=U.media.length?'visible':'hidden';
+  $('#uSel').style.visibility=$('#uPlus').style.visibility=U.media.length?'visible':'hidden';
   U.src='E';$('#uSrc').classList.add('hidden');
   const top=$('#uTop'),tabs=$('#uTabs'),act=$('#uAct'),grid_=$('#uGrid');
   $('#uMenu').style.visibility=U.hasTree?'visible':'hidden';
@@ -799,6 +800,7 @@ window.exportDone=function(){
   toast(ok+' copied'+(U.exDel?', '+U.exDel+' removed from USB':'')+(U.exFail?', '+U.exFail+' failed (left untouched)':''));
   window.reloadMedia();renderUsb();
 };
+$('#uPlus').onclick=()=>{const w=$('#uSwipe');if(w&&!w.disabled)w.click();else toast('Nothing to sort on USB')};
 $('#uSel').onclick=()=>{if(SEL.on){exitSel();return}const l=ulist();if(!l.length){toast('Nothing to select');return}startSel(l);toast('Tap photos to select')};
 $('#bUsb').onclick=openUsb;$('#uBack').onclick=closeUsb;
 $('#uMenu').onclick=()=>{
@@ -947,7 +949,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-055623';
+const UI_VERSION='20261206-060023';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
