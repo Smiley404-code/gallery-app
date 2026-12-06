@@ -143,6 +143,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
 .card img{width:100%;height:100%;object-fit:contain;background:#05070a;pointer-events:none;display:block}
 #vinline{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#05070a;pointer-events:none;z-index:1}
 #vprog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18);z-index:3;pointer-events:none}
+#durb{position:absolute;right:10px;bottom:12px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:10px;z-index:2;pointer-events:none}
 #vprog i{display:block;height:100%;width:0;background:#4f8cff;transition:width .25s linear}
 #noph{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:linear-gradient(160deg,#171c26,#0c0f14);color:#8b93a7;font-size:13px;text-align:center;padding:0 30px 150px;pointer-events:none;z-index:0}
 #noph svg{width:44px;height:44px;opacity:.7}
@@ -273,6 +274,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
       <div class="vprog hidden" id="vprog"><i id="vprogB"></i></div>
       <div class="noph hidden" id="noph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M7 4v16M17 4v16M2.5 9H7M2.5 15H7M17 9h4.5M17 15h4.5"/></svg><span id="nophT">No preview.</span></div>
       <div class="play hidden" id="play"></div>
+      <span id="durb" class="hidden"></span>
       <button class="cmore" id="cMore" aria-label="Actions">&middot;&middot;&middot;</button>
     </div>
     <div class="meta" id="sMeta"><span id="mName"></span><span id="mDate"></span></div>
@@ -421,12 +423,21 @@ function playVid(k,list){
 function toast(m,d){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),d||1900)}
 
 /* inline video on the sort card: streams from the app via /v (build 13+); older builds fall back to the full player */
-let inlineOK=null;
-function stopInline(){const v=$('#vinline');if(v.dataset.k){delete v.dataset.k;try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}v.classList.add('hidden');$('#vprog').classList.add('hidden');$('#vprogB').style.width='0';$('#img').classList.remove('hidden')}
+let inlineOK=null,inlineNative=false;
+function stopInline(){if(inlineNative){inlineNative=false;try{Android.stopInline()}catch(e){}}const v=$('#vinline');if(v.dataset.k){delete v.dataset.k;try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}v.classList.add('hidden');$('#vprog').classList.add('hidden');$('#vprogB').style.width='0';$('#img').classList.remove('hidden')}
 let probeSt=0;
 function playInline(it){
   if(!it||!it.v)return;
-  if(String(it.k).indexOf('vault:')===0||inlineOK===false){playVid(it.k,A.q);return}
+  if(String(it.k).indexOf('vault:')===0){playVid(it.k,A.q);return}
+  if(window.Android&&Android.playInlineAt){
+    if(inlineNative)return;
+    const r=card.getBoundingClientRect();
+    inlineNative=true;
+    $('#play').classList.add('hidden');$('#noph').classList.add('hidden');$('#img').classList.add('hidden');
+    try{Android.playInlineAt(it.k,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height))}catch(e){inlineNative=false;$('#img').classList.remove('hidden');toast('Inline video needs Gallery_15 - opening the player',4200);playVid(it.k,A.q)}
+    return;
+  }
+  if(inlineOK===false){playVid(it.k,A.q);return}
   const v=$('#vinline');
   if(v.dataset.k===it.k){if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it,v.error&&v.error.code))}else v.pause();return}
   stopInline();
@@ -436,6 +447,8 @@ function playInline(it){
   v.classList.remove('hidden');$('#vprog').classList.remove('hidden');$('#img').classList.add('hidden');$('#play').classList.add('hidden');$('#noph').classList.add('hidden');
   const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it,v.error&&v.error.code));
 }
+window.nativeSwipe=function(c){stopInline();if(c==='N')neutral();else commit(c)};
+window.inlineNativeError=function(code){if(!inlineNative)return;stopInline();$('#nophT').textContent='This video cannot play - the file looks incomplete or damaged.';$('#noph').classList.remove('hidden');$('#img').classList.add('hidden');$('#play').classList.add('hidden');toast('Native player error '+code,4200)};
 function inlineFail(it,code){
   if(!$('#noph').classList.contains('hidden'))return;
   if(inlineFail.busy)return;inlineFail.busy=true;setTimeout(()=>inlineFail.busy=false,600);
@@ -741,6 +754,7 @@ function setCard(){
   card.style.display=it?'':'none';cardN.style.display=nx?'':'none';
   if(it){
     setCardMedia($('#img'),it);$('#play').classList.toggle('hidden',!it.v);
+    $('#durb').classList.toggle('hidden',!(it.v&&it.du));if(it.v&&it.du)$('#durb').textContent=dur(it.du);
     $('#mName').textContent=it.n||'';
     $('#mDate').textContent=new Date(it.d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
   }
@@ -1148,7 +1162,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-085629';
+const UI_VERSION='20261206-090518';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
