@@ -415,31 +415,35 @@ function playVid(k,list){
   try{if(window.Android&&Android.playVideo){Android.playVideo(k);return}}catch(e){}
   try{Android.openExternal(k,true)}catch(e){}
 }
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1900)}
+function toast(m,d){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),d||1900)}
 
 /* inline video on the sort card: streams from the app via /v (build 13+); older builds fall back to the full player */
 let inlineOK=null;
 function stopInline(){const v=$('#vinline');if(v.dataset.k){delete v.dataset.k;try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}v.classList.add('hidden');$('#img').classList.remove('hidden')}
-async function playInline(it){
+let probeSt=0;
+function playInline(it){
   if(!it||!it.v)return;
   if(String(it.k).indexOf('vault:')===0||inlineOK===false){playVid(it.k,A.q);return}
   const v=$('#vinline');
   if(v.dataset.k===it.k){if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it,v.error&&v.error.code))}else v.pause();return}
-  try{
-    const r=await fetch('/v?u='+encodeURIComponent(it.k),{headers:{'Range':'bytes=0-0'}});
-    if(!r.ok){inlineOK=false;toast('Inline play needs app 13 - opening the player');playVid(it.k,A.q);return}
-    try{await r.arrayBuffer()}catch(e){}
-  }catch(e){inlineOK=false;toast('Inline play needs app 13 - opening the player');playVid(it.k,A.q);return}
-  if(A.q[0]!==it)return;
   stopInline();
+  probeSt=0;
+  fetch('/v?u='+encodeURIComponent(it.k),{headers:{'Range':'bytes=0-0'}}).then(r=>{probeSt=r.status;if(!r.ok&&v.dataset.k===it.k)inlineFail(it,0);try{return r.arrayBuffer()}catch(e){return 0}}).catch(()=>{probeSt=-1;if(v.dataset.k===it.k)inlineFail(it,0)});
   v.dataset.k=it.k;v.src='/v?u='+encodeURIComponent(it.k);
   v.classList.remove('hidden');$('#img').classList.add('hidden');$('#play').classList.add('hidden');$('#noph').classList.add('hidden');
   const p=v.play();if(p&&p.catch)p.catch(()=>inlineFail(it,v.error&&v.error.code));
 }
 function inlineFail(it,code){
+  if(inlineFail.busy)return;inlineFail.busy=true;setTimeout(()=>inlineFail.busy=false,600);
+  let b='?';try{b=Android.apkBuild()}catch(e){}
   stopInline();
-  if(code===3){toast('The phone cannot decode this video - opening the player')}
-  else{inlineOK=false;toast('Inline play failed - opening the player')}
+  let m;
+  if(probeSt===404){inlineOK=false;m='Inline play needs app 14 (app '+b+', HTTP 404)'}
+  else if(probeSt===-1){inlineOK=false;m='Stream check failed (app '+b+')'}
+  else if(probeSt&&probeSt!==200&&probeSt!==206){inlineOK=false;m='Stream blocked (HTTP '+probeSt+', app '+b+')'}
+  else if(code===3){m='Phone cannot decode this video (E3, app '+b+')'}
+  else{m='Inline play blocked (E'+(code||0)+' P'+probeSt+', app '+b+')'}
+  toast(m,4200);
   playVid(it.k,A.q);
 }
 function assigned(c,album){return items.filter(it=>{const a=S.assign[it.k];return a&&a.c===c&&(album===undefined||(album===null?!a.a:a.a===album))})}
@@ -1131,7 +1135,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-083154';
+const UI_VERSION='20261206-084357';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
