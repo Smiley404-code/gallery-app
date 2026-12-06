@@ -76,7 +76,31 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .plus:active{transform:scale(.88)}
 .plus svg{width:26px;height:26px}
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:2px}
+.gh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 12px 6px;font-size:13px;font-weight:800;color:var(--tx)}
+.gh .gs{font-size:11px;font-weight:700;color:var(--mu)}
+.tools{display:flex;gap:8px;padding:0 14px 8px;overflow-x:auto;scrollbar-width:none}
+.tools button{flex:none;padding:7px 13px;border-radius:14px;background:var(--s1);font-size:12px;font-weight:700}
+.tools button.on{color:var(--ok);box-shadow:inset 0 0 0 1.5px var(--ok)}
+#sbar{padding:0 14px 8px}
+#sbar .sr{display:flex;gap:8px;align-items:center}
+#sIn{flex:1;padding:11px 14px;border-radius:14px;border:2px solid var(--s2);background:var(--s1);color:var(--tx);font:inherit;font-size:15px;user-select:text;-webkit-user-select:text}
+#sSug{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:8px}
+#sSug button{flex:none;padding:6px 12px;border-radius:14px;background:var(--s1);font-size:12px;font-weight:700;color:var(--mu)}
+#sSug button.rc{color:var(--tx)}
+.drow{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--s2);font-size:13px}
+.drow span{flex:none;width:112px;color:var(--mu)}
+.drow b{font-weight:600;word-break:break-all;flex:1}
+#dRows{max-height:48vh;overflow-y:auto;margin-bottom:12px}
+.srow{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid var(--s2);font-size:13px}
+.srow span{color:var(--mu);font-weight:700}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:7px 12px;border-radius:12px;background:var(--s2);font-size:12px;font-weight:700}
+.seg button.on{background:var(--ok);color:#04130e}
+#sRows{max-height:56vh;overflow-y:auto;margin-bottom:12px}
+html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
+#viewer .vimg{touch-action:none}
+#vImg{transform-origin:center center}
 .cell img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 .cell{-webkit-touch-callout:none;position:relative;aspect-ratio:1;background:var(--s1);overflow:hidden;display:block;width:100%}
 .cell img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
@@ -210,6 +234,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <button class="plus" id="bAll" aria-label="All"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="big W" id="bW">Work<small id="nW"></small></button>
   </div>
+  <div class="tools" id="tools"><button id="tSearch">Search</button><button id="tSort">Sort</button><button id="tFilter">Filter</button><button id="tGrid">Grid 3</button><button id="tSet">Settings</button></div>
+  <div id="sbar" class="hidden"><div class="sr"><input id="sIn" placeholder="Search name, type, album, date" autocomplete="off"><button id="sClose" class="chips" style="padding:10px 14px;border-radius:14px;background:var(--s1);font-weight:700;font-size:13px">Close</button></div><div id="sSug"></div></div>
   <div class="hbar"><span id="cTitle"></span><button id="hSel">Select</button><button id="hAll">All videos and photos</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
   <div class="scroll" id="homeScroll"><div class="dock" id="hDock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div><div id="homeGrid" class="grid"></div></div>
   <button class="usbbox hidden" id="usbBox"><span id="usbBoxN"></span><span id="usbBoxT"></span><i class="ubar"><b id="usbBoxB"></b></i></button>
@@ -273,13 +299,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <div id="viewer" class="layer">
   <div class="bar">
     <button class="ib" id="vClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="ttl" id="vTitle"></div><div style="width:42px"></div>
+    <div class="ttl" id="vTitle"></div><div style="display:flex;gap:6px"><button class="ib" id="vFav" aria-label="Favorite" style="width:42px;font-size:22px">&#9825;</button><button class="ib" id="vInfo" aria-label="Details" style="width:42px;font-size:18px;font-weight:800">i</button></div>
   </div>
   <div class="vimg"><img id="vImg" alt=""><button class="nav l" id="vPrev">&lsaquo;</button><button class="nav r" id="vNext">&rsaquo;</button><div class="play hidden" id="vPlay" style="cursor:pointer"></div></div>
   <div class="vact" id="vAct"></div>
 </div>
 
-<div id="selBar"><div class="r1"><b id="selN"></b><button id="selAll">Select all</button><button id="selX">Cancel</button></div><div class="r2"><button id="selCopy">Copy</button><button id="selMove">Move</button><button id="selRen">Rename</button><button class="dl" id="selDel">Delete</button></div></div>
+<div id="selBar"><div class="r1"><b id="selN"></b><button id="selAll">Select all</button><button id="selMore">More</button><button id="selX">Cancel</button></div><div class="r2"><button id="selCopy">Copy</button><button id="selMove">Move</button><button id="selRen">Rename</button><button class="dl" id="selDel">Delete</button></div></div>
 <div id="busy"><div id="busyT">Working...</div></div>
 <div id="modal"><div class="box" id="mBox"></div></div>
 <div id="toast"></div>
@@ -296,7 +322,7 @@ const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const SEL={on:false,set:new Set(),list:[]};
 let items=[], map=new Map(), S={assign:{},albums:[]};
 S.exp={};
-try{const s=JSON.parse(Android.loadState());if(s&&typeof s==='object'){S.assign=s.assign||{};S.albums=s.albums||[];S.exp=s.exp||{}}}catch(e){}
+try{const s=JSON.parse(Android.loadState());if(s&&typeof s==='object'){S.assign=s.assign||{};S.albums=s.albums||[];S.exp=s.exp||{};S.fav=s.fav||{};S.cfg=s.cfg||{};S.recent=s.recent||[]}}catch(e){}
 function save(){try{Android.saveState(JSON.stringify(S))}catch(e){}}
 const uid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const src=(it,s)=>'/i?u='+encodeURIComponent(it.k)+'&v='+it.v+'&s='+(s||'t');
@@ -321,7 +347,7 @@ function grid(box,list,tap,opts){
   opts=opts||{};
   if(box._io){box._io.disconnect();box._io=null}
   box.innerHTML='';
-  let n=0;const CH=90;const sent=el('div','sent');sent.style.gridColumn='1/-1';
+  let n=0,lastLb=null;const CH=90;const sent=el('div','sent');sent.style.gridColumn='1/-1';
   const root=box.parentElement;
   const io=new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{root:root,rootMargin:'900px'});
   box._io=io;
@@ -330,6 +356,7 @@ function grid(box,list,tap,opts){
     const end=Math.min(list.length,n+CH);
     for(;n<end;n++){
       const it=list[n],i=n;
+      if(opts.group){const lb=dayLabel(it.d);if(lb!==lastLb){lastLb=lb;const h=el('div','gh','<span></span><span class="gs">Select</span>');h.children[0].textContent=lb;h.onclick=()=>{if(!SEL.on)startSel(list);list.filter(x=>dayLabel(x.d)===lb).forEach(x=>SEL.set.add(x.k));markSel();updSel()};frag.appendChild(h)}}
       const b=el('button','cell');
       if(opts.cover&&opts.cover===it.k)b.classList.add('cover');
       const im=new Image();im.decoding='async';im.loading='lazy';im.alt='';
@@ -482,7 +509,9 @@ function renderCat(){
   let list,title;
   if(c==='A'){list=items.filter(it=>!S.assign[it.k]);title='Unsorted'}
   else{list=cat.album?albumItems(cat.album):assigned(c);title=al?NAME[c]+' / '+al.name:NAME[c]}
+  if(Q.on&&Q.q.trim()){list=applyView(items);title='Search'}else if(Q.on){list=applyView(items,true);title='All media'}else list=applyView(list);
   $('#cTitle').textContent=title+' \u00b7 '+list.length;
+  cat.grp=grouped();
   $('#cMenu').style.visibility=al?'visible':'hidden';
   cat.cur=list;
   const box=$('#homeGrid');
@@ -495,10 +524,10 @@ function renderCat(){
     grid(box,list,(it,i)=>{
       if(cat.pickCover&&al){al.cover=it.k;save();cat.pickCover=false;renderCat();toast('Cover updated');return}
       openViewer(list,i,{c:c});
-    },{dots:c==='A',cover:al&&al.cover});
+    },{dots:c==='A',cover:al&&al.cover,group:grouped()});
   }
   const dock=$('#hDock');
-  if(c==='A'){dock.classList.add('hidden')}
+  if(c==='A'||Q.on){dock.classList.add('hidden')}
   else{
     dock.classList.remove('hidden');
     $('#dockT').textContent=NAME[c]+' albums';
@@ -531,7 +560,8 @@ function openViewer(list,i,opt){V.list=list;V.i=i;V.opt=opt||{};const v=$('#view
 function closeViewer(){const v=$('#viewer');v.style.opacity=0;setTimeout(()=>{if(v.style.opacity==='0')v.style.visibility='hidden'},260);if(V.opt.usb)renderUsb();else renderHome()}
 function showV(){
   const it=V.list[V.i];if(!it){closeViewer();return}
-  $('#vImg').src=src(it,'b');
+  $('#vImg').src=src(it,'b');if(window.vReset)vReset();
+  $('#vFav').innerHTML=S.fav&&S.fav[it.k]?'<span style="color:#ff5470">&#9829;</span>':'&#9825;';
   $('#vPlay').classList.toggle('hidden',!it.v);
   const a=S.assign[it.k];
   $('#vTitle').textContent=(V.i+1)+' / '+V.list.length;
@@ -852,6 +882,7 @@ function actDelete(list){
   let t='';
   if(nP)t+=nP+' on the phone go to the phone\'s trash and can be restored for about 30 days. Android will also ask you to allow it. ';
   if(nU)t+=nU+' on the USB are deleted for good. This can\'t be undone.';
+  if(!CFG.confirmDel&&!nU){runOp('delete',list,null,'');return}
   confirmBox('Delete '+list.length+' item'+(list.length===1?'':'s')+'?',t,'Delete',()=>runOp('delete',list,null,''));
 }
 function actRename(it){
@@ -967,7 +998,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-061819';
+const UI_VERSION='20261206-062537';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -976,10 +1007,162 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.11.1 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
+/* ---------- stage 1: view settings, search, sort/filter, favorites, details, zoom ---------- */
+S.fav=S.fav||{};S.cfg=S.cfg||{};S.recent=S.recent||[];
+const CFGD={theme:'dark',cols:3,group:true,sort:'new',filter:'all',confirmDel:true};
+const CFG=Object.assign({},CFGD,S.cfg);
+function saveCfg(){S.cfg=Object.assign({},CFG);save()}
+function applyCfg(){
+  const light=CFG.theme==='light'||(CFG.theme==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.classList.toggle('light',!!light);
+  document.documentElement.style.setProperty('--cols',CFG.cols);
+  const f=$('#tFilter'),so=$('#tSort');if(f)f.classList.toggle('on',CFG.filter!=='all');if(so)so.classList.toggle('on',CFG.sort!=='new');
+  const g=$('#tGrid');if(g)g.textContent='Grid '+CFG.cols;
+}
+const SORTS=[['new','Newest first'],['old','Oldest first'],['az','Name A-Z'],['za','Name Z-A'],['large','Largest file first'],['small','Smallest file first'],['mod','Recently modified']];
+const FILTERS=[['all','All media'],['photo','Photos'],['video','Videos'],['shot','Screenshots'],['gif','GIFs'],['fav','Favorites'],['large','Large files (10 MB+)']];
+const Q={on:false,q:''};
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const extOf=n=>{const i=(n||'').lastIndexOf('.');return i>0?n.slice(i+1).toLowerCase():''};
+function hay(it){
+  if(it._h)return it._h;
+  const d=new Date(it.d||0),a=S.assign[it.k],al=a&&a.a&&S.albums.find(x=>x.id===a.a);
+  const e=extOf(it.n);
+  it._h=[(it.n||'').toLowerCase(),e,it.v?'video videos':'photo photos image',al?al.name.toLowerCase():'',a?(a.c==='P'?'personal':'work'):'',
+    MONTHS[d.getMonth()],String(d.getFullYear()),d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()),S.fav[it.k]?'favorite favorites':''].join(' ');
+  return it._h;
+}
+function applyView(list,noSearch){
+  let r=list;
+  if(Q.on&&Q.q.trim()&&!noSearch){const t=Q.q.toLowerCase().split(/\s+/).filter(Boolean);r=r.filter(it=>{it._h=null;const h=hay(it);return t.every(x=>h.indexOf(x)>=0)})}
+  const f=CFG.filter;
+  if(f==='photo')r=r.filter(i=>!i.v);
+  else if(f==='video')r=r.filter(i=>i.v);
+  else if(f==='shot')r=r.filter(i=>/screenshot/i.test(i.n||'')||/screenshot/i.test(i.rp||''));
+  else if(f==='gif')r=r.filter(i=>extOf(i.n)==='gif');
+  else if(f==='fav')r=r.filter(i=>S.fav[i.k]);
+  else if(f==='large')r=r.filter(i=>(i.sz||0)>=10*1048576);
+  const s=CFG.sort,nm=i=>(i.n||'').toLowerCase();
+  r=r.slice();
+  if(s==='old')r.sort((a,b)=>a.d-b.d);
+  else if(s==='az')r.sort((a,b)=>nm(a)<nm(b)?-1:nm(a)>nm(b)?1:0);
+  else if(s==='za')r.sort((a,b)=>nm(a)<nm(b)?1:nm(a)>nm(b)?-1:0);
+  else if(s==='large')r.sort((a,b)=>(b.sz||0)-(a.sz||0));
+  else if(s==='small')r.sort((a,b)=>(a.sz||0)-(b.sz||0));
+  else if(s==='mod')r.sort((a,b)=>(b.md||b.d)-(a.md||a.d));
+  else r.sort((a,b)=>b.d-a.d);
+  return r;
+}
+function dayLabel(ms){
+  const d=new Date(ms||0),n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),dd=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+  const days=Math.round((t0-dd)/864e5);
+  if(days<=0)return 'Today';if(days===1)return 'Yesterday';if(days<7)return 'This week';
+  if(d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth())return 'This month';
+  const m=MONTHS[d.getMonth()];return m[0].toUpperCase()+m.slice(1)+' '+d.getFullYear();
+}
+const grouped=()=>CFG.group&&(CFG.sort==='new'||CFG.sort==='old'||CFG.sort==='mod');
+/* tools row */
+function pickFrom(title,arr,cur,set){sheet(title,arr.map(x=>[(cur===x[0]?'\u2713 ':'')+x[1],()=>{set(x[0])}]))}
+$('#tSort').onclick=()=>pickFrom('Sort by',SORTS,CFG.sort,v=>{CFG.sort=v;saveCfg();applyCfg();renderCat();if(v==='large'||v==='small')sizeNote()});
+$('#tFilter').onclick=()=>pickFrom('Filter',FILTERS,CFG.filter,v=>{CFG.filter=v;saveCfg();applyCfg();renderCat();if(v==='large')sizeNote()});
+function sizeNote(){if(!items.some(i=>i.sz))toast('File sizes need the newest app')}
+$('#tGrid').onclick=()=>{CFG.cols=CFG.cols>=5?2:CFG.cols+1;saveCfg();applyCfg();toast(CFG.cols+' columns')};
+/* search */
+function openSearch(){Q.on=true;$('#sbar').classList.remove('hidden');$('#tools').classList.add('hidden');$('#sIn').value=Q.q;$('#sIn').focus();suggest();renderCat()}
+function closeSearch(){Q.on=false;Q.q='';$('#sbar').classList.add('hidden');$('#tools').classList.remove('hidden');$('#sIn').blur();renderCat()}
+function suggest(){
+  const box=$('#sSug');box.innerHTML='';
+  const add=(t,cls)=>{const b=el('button',cls||'');b.textContent=t;b.onclick=()=>{$('#sIn').value=t;Q.q=t;remember(t);renderCat();suggest()};box.appendChild(b)};
+  if(!Q.q.trim()){
+    S.recent.slice(0,6).forEach(t=>add(t,'rc'));
+    S.albums.slice(0,6).forEach(a=>add(a.name));
+    ['photos','videos','screenshot','mp4','jpg','png'].forEach(t=>add(t));
+    const m=new Set();items.slice(0,400).forEach(i=>{const d=new Date(i.d);m.add(MONTHS[d.getMonth()]+' '+d.getFullYear())});[...m].slice(0,4).forEach(t=>add(t));
+  }
+}
+function remember(t){t=t.trim();if(!t)return;S.recent=[t].concat(S.recent.filter(x=>x!==t)).slice(0,8);save()}
+$('#tSearch').onclick=openSearch;$('#sClose').onclick=closeSearch;
+$('#sIn').addEventListener('input',()=>{Q.q=$('#sIn').value;renderCat();suggest()});
+$('#sIn').addEventListener('keydown',e=>{if(e.key==='Enter'){remember(Q.q);$('#sIn').blur()}});
+/* favorites */
+function toggleFav(it){if(S.fav[it.k])delete S.fav[it.k];else S.fav[it.k]=1;save();showV()}
+$('#vFav').onclick=()=>{const it=V.list[V.i];if(it)toggleFav(it)};
+/* details */
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);toast('Copied');return}}catch(e){}
+  const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast('Could not copy')}a.remove()}
+function showDetails(it){
+  const im=$('#vImg'),w=it.w||(im.naturalWidth||0),h=it.h||(im.naturalHeight||0),fd=ms=>ms?new Date(ms).toLocaleString():'Unknown';
+  const g=(a,b)=>b?g(b,a%b):a;let ar='Unknown';if(w&&h){const k=g(w,h);ar=(w/k)+':'+(h/k)+'  ('+(w/h).toFixed(2)+')'}
+  const path=(it.rp?it.rp+it.n:(isUsbK(it.k)?'USB drive / '+(it.n||''):it.k));
+  const dur=it.v&&it.du?dur_(it.du):'';
+  const rows=[['Filename',it.n||''],['Type',it.v?'Video':'Photo'],['Extension',extOf(it.n)||'?'],['Format / MIME',it.mt||extOf(it.n).toUpperCase()],
+    ['File size',it.sz?fmt(it.sz):'Needs the newest app'],['Resolution',w&&h?w+' x '+h:'Unknown'],['Width',w||'Unknown'],['Height',h||'Unknown'],['Aspect ratio',ar],
+    ['Date taken / added',fd(it.d)],['Modified',fd(it.md)],['Location / path',path]];
+  if(dur)rows.push(['Duration',dur]);
+  showModal('<h3>Details</h3><div id="dRows"></div><div class="row"><button class="btn alt" id="dCn">Copy filename</button><button class="btn alt" id="dCp">Copy path</button></div><div class="row"><button class="btn" id="dOk">Close</button></div><p style="font-size:11px;color:var(--mu);margin-top:8px">EXIF, camera, GPS, codec and frame rate need the newest app and are added in a later update.</p>');
+  rows.forEach(r=>{const d=el('div','drow');d.innerHTML='<span></span><b></b>';d.children[0].textContent=r[0];d.children[1].textContent=r[1];$('#dRows').appendChild(d)});
+  $('#dCn').onclick=()=>copyText(it.n||'');$('#dCp').onclick=()=>copyText(path);$('#dOk').onclick=hideModal;
+}
+const dur_=ms=>{const t=Math.round(ms/1000),m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s};
+$('#vInfo').onclick=()=>{const it=V.list[V.i];if(it)showDetails(it)};
+/* viewer gestures */
+(function(){const vi=$('.vimg'),img=$('#vImg');let sc=1,tx=0,ty=0,pts=new Map(),sd=0,ss=1,st=null,lastTap=0;
+  const ap=()=>{img.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'};
+  window.vReset=()=>{sc=1;tx=ty=0;img.style.transition='';ap()};
+  vi.addEventListener('pointerdown',e=>{if(e.target.closest('button,.play'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1)st={x:e.clientX,y:e.clientY,tx:tx,ty:ty,t:Date.now()};
+    else if(pts.size===2){const v=[...pts.values()];sd=Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y);ss=sc}});
+  vi.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){const v=[...pts.values()];sc=Math.min(6,Math.max(1,ss*Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)/sd));if(sc===1){tx=ty=0}ap()}
+    else if(pts.size===1&&st&&sc>1){tx=st.tx+e.clientX-st.x;ty=st.ty+e.clientY-st.y;ap()}});
+  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+    if(pts.size===1){const r=[...pts.values()][0];st={x:r.x,y:r.y,tx:tx,ty:ty,t:-1e9};return}
+    if(pts.size===0&&st){const dx=e.clientX-st.x,dy=e.clientY-st.y,dt=Date.now()-st.t,tap=Math.abs(dx)<10&&Math.abs(dy)<10&&dt<300;
+      if(tap){const n=Date.now();if(n-lastTap<320){if(sc>1)vReset();else{sc=2.5;tx=ty=0;img.style.transition='transform .2s';ap();setTimeout(()=>img.style.transition='',220)}lastTap=0}else lastTap=n}
+      else if(sc===1&&dt<900){if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)){if(dx<0)$('#vNext').click();else $('#vPrev').click()}else if(dy>110&&Math.abs(dy)>Math.abs(dx))closeViewer()}
+      st=null}};
+  ['pointerup','pointercancel'].forEach(ev=>vi.addEventListener(ev,up));
+})();
+/* selection extras */
+$('#selMore').onclick=()=>{
+  const sel=f=>{SEL.list.filter(f).forEach(it=>SEL.set.add(it.k));SEL.set.forEach(k=>{});markSel();updSel()};
+  const only=f=>{SEL.set.clear();SEL.list.filter(f).forEach(it=>SEL.set.add(it.k));if(!SEL.set.size){toast('None found');return}markSel();updSel()};
+  const days=[...new Set(SEL.list.map(i=>dayLabel(i.d)))].slice(0,10);
+  const o=[['Select photos only',()=>only(i=>!i.v)],['Select videos only',()=>only(i=>i.v)],['Deselect all',()=>{SEL.set.clear();markSel();updSel()}]];
+  days.forEach(d=>o.push(['Add all from: '+d,()=>sel(i=>dayLabel(i.d)===d)]));
+  sheet('Select',o);
+};
+/* settings */
+function seg(label,opts,cur,set){
+  const r=el('div','srow');r.innerHTML='<span></span><div class="seg"></div>';r.children[0].textContent=label;
+  opts.forEach(o=>{const b=el('button',String(cur)===String(o[0])?'on':'');b.textContent=o[1];b.onclick=()=>{set(o[0]);saveCfg();applyCfg();renderCat();openSettings()};r.children[1].appendChild(b)});return r;
+}
+function openSettings(){
+  showModal('<h3>Settings</h3><div id="sRows"></div><div class="row"><button class="btn alt" id="sReset">Reset preferences</button><button class="btn" id="sOk">Done</button></div>');
+  const R=$('#sRows');
+  R.appendChild(seg('Theme',[['dark','Dark'],['light','Light'],['auto','Auto']],CFG.theme,v=>CFG.theme=v));
+  R.appendChild(seg('Grid columns',[[2,'2'],[3,'3'],[4,'4'],[5,'5']],CFG.cols,v=>CFG.cols=+v));
+  R.appendChild(seg('Group by date',[[1,'On'],[0,'Off']],CFG.group?1:0,v=>CFG.group=!!+v));
+  R.appendChild(seg('Confirm before delete',[[1,'On'],[0,'Off']],CFG.confirmDel?1:0,v=>CFG.confirmDel=!!+v));
+  R.appendChild(seg('Default sort',SORTS.slice(0,4),CFG.sort,v=>CFG.sort=v));
+  R.appendChild(seg('Default filter',FILTERS.slice(0,3),CFG.filter,v=>CFG.filter=v));
+  const ab=el('div','srow');ab.innerHTML='<span>About</span><b style="font-size:12px;color:var(--mu)"></b>';ab.children[1].textContent=$('#ver').textContent;R.appendChild(ab);
+  $('#sOk').onclick=hideModal;
+  $('#sReset').onclick=()=>{Object.assign(CFG,CFGD);saveCfg();applyCfg();renderCat();openSettings();toast('Preferences reset')};
+}
+$('#tSet').onclick=openSettings;
+/* pull to refresh */
+(function(){const sc=$('#homeScroll');let y0=null;
+  sc.addEventListener('touchstart',e=>{y0=sc.scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+  sc.addEventListener('touchend',e=>{if(y0!=null&&!SEL.on){const dy=(e.changedTouches[0].clientY)-y0;if(dy>110){toast('Refreshing...');window.reloadMedia()}}y0=null},{passive:true});
+})();
+applyCfg();
+if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyCfg)}catch(e){}
+
 window.reloadMedia();
 try{Android.uiOk();setTimeout(()=>Android.checkUpdate(UI_VERSION,false),2500)}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!A.open){window.reloadMedia();U.ok=false;pollUsb()}});
