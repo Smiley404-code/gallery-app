@@ -242,7 +242,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
     <button class="plus" id="bAll" aria-label="All"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="big W" id="bW">Work<small id="nW"></small></button>
   </div>
-  <div class="tools" id="tools"><button id="tSearch">Search</button><button id="tSort">Sort</button><button id="tFilter">Filter</button><button id="tGrid">Grid 3</button><button id="tSet">Settings</button></div>
+  <div class="tools" id="tools"><button id="tSearch">Search</button><button id="tSort">Sort</button><button id="tFilter">Filter</button><button id="tGrid">Grid 3</button><button id="tTrash">Trash</button><button id="tSet">Settings</button></div>
   <div id="sbar" class="hidden"><div class="sr"><input id="sIn" placeholder="Search name, type, album, date" autocomplete="off"><button id="sClose" class="chips" style="padding:10px 14px;border-radius:14px;background:var(--s1);font-weight:700;font-size:13px">Close</button></div><div id="sSug"></div></div>
   <div class="hbar"><span id="cTitle"></span><button id="hSel">Select</button><button id="hAll">All videos and photos</button><button class="ib" id="cMenu" aria-label="Album options" style="width:36px;height:36px;visibility:hidden"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
   <div class="scroll" id="homeScroll"><div class="dock" id="hDock"><h3><span id="dockT">Albums</span></h3><div class="hs" id="dockRow"></div></div><div id="homeGrid" class="grid"></div></div>
@@ -304,6 +304,12 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
 </div>
 
 
+<div id="trash" class="layer" style="z-index:66;visibility:hidden;transform:translateY(100%);transition:transform .4s var(--ease)">
+  <div class="bar"><button class="ib" id="trBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl">Recycle bin</div><button class="ib" id="trEmpty" style="width:auto;padding:0 14px;border-radius:21px;font-size:13px;font-weight:700">Empty</button></div>
+  <div id="trInfo" style="padding:4px 18px 10px;font-size:12px;color:var(--mu)"></div>
+  <div class="scroll"><div class="grid" id="trGrid"></div></div>
+  <div style="display:flex;align-items:center;gap:8px;padding:10px 14px 16px;background:var(--s1)"><b id="trN" style="flex:1;font-size:13px"></b><button class="btn alt" id="trRest" style="flex:none;padding:12px 18px">Restore</button><button class="btn danger" id="trDel" style="flex:none;padding:12px 18px">Delete forever</button></div>
+</div>
 <div id="viewer" class="layer">
   <div class="bar">
     <button class="ib" id="vClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -331,7 +337,7 @@ const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const SEL={on:false,set:new Set(),list:[]};
 let items=[], map=new Map(), S={assign:{},albums:[]};
 S.exp={};
-try{const s=JSON.parse(Android.loadState());if(s&&typeof s==='object'){S.assign=s.assign||{};S.albums=s.albums||[];S.exp=s.exp||{};S.fav=s.fav||{};S.cfg=s.cfg||{};S.recent=s.recent||[]}}catch(e){}
+try{const s=JSON.parse(Android.loadState());if(s&&typeof s==='object'){S.assign=s.assign||{};S.albums=s.albums||[];S.exp=s.exp||{};S.fav=s.fav||{};S.del=s.del||{};S.cfg=s.cfg||{};S.recent=s.recent||[]}}catch(e){}
 function save(){try{Android.saveState(JSON.stringify(S))}catch(e){}}
 const uid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const src=(it,s)=>'/i?u='+encodeURIComponent(it.k)+'&v='+it.v+'&s='+(s||'t');
@@ -947,7 +953,7 @@ window.fileOpItem=function(k,nk,ok,gone){
   }else if(nk&&(OP.op==='copy'||OP.op==='move')){
     const d=OP.dest;if(d&&d.type==='phone'&&d.c)S.assign[nk]={c:d.c,a:d.aid||null,t:Date.now()};
   }
-  if(gone){delete S.assign[k];delete S.exp[k];U.media=U.media.filter(x=>x.k!==k);OP.removed.add(k)}
+  if(gone){if(!isUsbK(k))S.del[k]=Date.now();delete S.assign[k];delete S.exp[k];U.media=U.media.filter(x=>x.k!==k);OP.removed.add(k)}
 };
 window.fileOpDone=function(){
   if(!OP.busy)return;
@@ -1008,7 +1014,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-063524';
+const UI_VERSION='20261206-063741';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1017,7 +1023,7 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.2 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.3 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
@@ -1160,6 +1166,7 @@ function openSettings(){
   R.appendChild(seg('Confirm before delete',[[1,'On'],[0,'Off']],CFG.confirmDel?1:0,v=>CFG.confirmDel=!!+v));
   R.appendChild(seg('Default sort',SORTS.slice(0,4),CFG.sort,v=>CFG.sort=v));
   R.appendChild(seg('Default filter',FILTERS.slice(0,3),CFG.filter,v=>CFG.filter=v));
+  const tb=el('div','srow');tb.innerHTML='<span>Trash</span><b style="font-size:12px;color:var(--mu)">Deleted phone photos and videos stay in the recycle bin for about 30 days (Android sets this). Open it with the Trash button.</b>';R.appendChild(tb);
   const ab=el('div','srow');ab.innerHTML='<span>About</span><b style="font-size:12px;color:var(--mu)"></b>';ab.children[1].textContent=$('#ver').textContent;R.appendChild(ab);
   $('#sOk').onclick=hideModal;
   $('#sReset').onclick=()=>{Object.assign(CFG,CFGD);saveCfg();applyCfg();renderCat();openSettings();toast('Preferences reset')};
@@ -1236,6 +1243,52 @@ $('#vMore').onclick=()=>{
   o.push(['Delete',()=>actDelete([it]),1]);
   sheet('Options',o);
 };
+
+/* ---------- stage 3: recycle bin ---------- */
+S.del=S.del||{};
+const TR={items:[],sel:new Set(),ok:true};
+function trDays(ms){return Math.max(0,Math.ceil((ms-Date.now())/864e5))}
+function openTrash(){
+  const L=$('#trash');L.style.visibility='visible';L.offsetHeight;L.style.transform='translateY(0)';
+  loadTrash();
+}
+function closeTrash(){const L=$('#trash');L.style.transform='translateY(100%)';setTimeout(()=>{L.style.visibility='hidden'},400)}
+function loadTrash(){
+  TR.sel.clear();
+  try{if(Android.getTrash){TR.items=JSON.parse(Android.getTrash());TR.ok=true}else TR.ok=false}catch(e){TR.ok=false;TR.items=[]}
+  renderTrash();
+}
+function renderTrash(){
+  const g=$('#trGrid');g.innerHTML='';
+  const n=TR.items.length;
+  $('#trInfo').textContent=!TR.ok?'The recycle bin needs the newest app (Gallery_12).':(n?n+' item'+(n===1?'':'s')+'. Android removes items from the bin after about 30 days.':'The recycle bin is empty. Deleted phone photos and videos wait here for about 30 days. USB deletes are permanent and never come here.');
+  TR.items.slice().sort((a,b)=>(a.ex||0)-(b.ex||0)).forEach(it=>{
+    const b=el('button','cell');const im=new Image();im.alt='';im.onload=()=>im.classList.add('ok');im.onerror=()=>im.classList.add('ok');im.src=src(it,'t');b.appendChild(im);
+    const dl=S.del[it.k]?new Date(S.del[it.k]).toLocaleDateString():(it.ex?new Date(it.ex-30*864e5).toLocaleDateString():'');
+    b.appendChild(el('span','vb',(it.v?'\u25b6 ':'')+(it.ex?trDays(it.ex)+'d left':'')+(dl?' \u00b7 '+dl:'')));b.lastChild.style.cssText='left:4px;right:auto;bottom:4px;font-size:10px';
+    if(TR.sel.has(it.k)){b.classList.add('sel');b.appendChild(el('i','ck','\u2713'))}
+    b.onclick=()=>{if(TR.sel.has(it.k))TR.sel.delete(it.k);else TR.sel.add(it.k);renderTrash()};
+    g.appendChild(b);
+  });
+  $('#trN').textContent=TR.sel.size?TR.sel.size+' selected':'Select items';
+  $('#trRest').disabled=!TR.sel.size;$('#trDel').disabled=!TR.sel.size;$('#trEmpty').disabled=!n;
+}
+function trRun(keys,restore){
+  try{if(Android.trashAction){TR.pending=keys;Android.trashAction(JSON.stringify(keys),restore);return}}catch(e){}
+  toast('Needs the newest app (Gallery_12)');
+}
+window.trashDone=function(op,ok,keys){
+  if(op==='x'||!ok){toast(ok?'Nothing to do':'Cancelled or not allowed by Android');return}
+  const ks=new Set(keys);TR.items=TR.items.filter(i=>!ks.has(i.k));TR.sel.clear();
+  keys.forEach(k=>delete S.del[k]);save();renderTrash();
+  toast((op==='restore'?'Restored ':'Deleted forever: ')+keys.length);
+  if(op==='restore')window.reloadMedia();
+};
+$('#tTrash').onclick=openTrash;
+$('#trBack').onclick=closeTrash;
+$('#trRest').onclick=()=>trRun([...TR.sel],true);
+$('#trDel').onclick=()=>confirmBox('Delete forever?',TR.sel.size+' item(s) will be permanently deleted. This can\'t be undone. Android will also ask you to allow it.','Delete forever',()=>trRun([...TR.sel],false));
+$('#trEmpty').onclick=()=>confirmBox('Empty the recycle bin?','All '+TR.items.length+' item(s) will be permanently deleted. This can\'t be undone. Android will also ask you to allow it.','Empty bin',()=>trRun(TR.items.map(i=>i.k),false));
 
 window.reloadMedia();
 try{Android.uiOk();setTimeout(()=>Android.checkUpdate(UI_VERSION,false),2500)}catch(e){}
