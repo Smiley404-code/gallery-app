@@ -310,6 +310,21 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
   <div class="scroll"><div class="grid" id="vtGrid"></div></div>
   <div id="vtAct" style="display:none;align-items:center;gap:8px;padding:10px 14px 16px;background:var(--s1)"><b id="vtN" style="flex:1;font-size:13px"></b><button class="btn alt" id="vtUn" style="flex:none;padding:12px 18px">Unhide</button><button class="btn danger" id="vtDel" style="flex:none;padding:12px 18px">Delete forever</button></div>
 </div>
+<div id="slides" class="layer" style="z-index:72;background:#000;visibility:hidden;opacity:0;transition:opacity .25s">
+  <img id="ssImg" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain">
+  <div id="ssTop" style="position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:10px 12px;background:linear-gradient(rgba(0,0,0,.55),transparent);z-index:2;transition:opacity .3s">
+    <button class="ib" id="ssX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="ssIdx" style="flex:1;text-align:center;color:#fff;font-weight:700"></div>
+    <button class="ib" id="ssRep" aria-label="Repeat" style="width:auto;padding:0 10px;font-size:11px;font-weight:800;border-radius:16px">REPEAT</button>
+    <button class="ib" id="ssShf" aria-label="Shuffle" style="width:auto;padding:0 10px;font-size:11px;font-weight:800;border-radius:16px">SHUFFLE</button>
+  </div>
+  <div id="ssBar" style="position:absolute;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px 14px calc(20px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55));z-index:2;transition:opacity .3s">
+    <button class="btn alt" id="ssPrev" style="flex:1;min-width:0;padding:12px 2px;font-size:13px">Prev</button>
+    <button class="btn" id="ssPlay" style="flex:1;min-width:0;padding:12px 2px;font-size:13px">Pause</button>
+    <button class="btn alt" id="ssNext" style="flex:1;min-width:0;padding:12px 2px;font-size:13px">Next</button>
+    <button class="btn alt" id="ssFx" style="flex:1;min-width:0;padding:12px 2px;font-size:13px">Fade</button>
+  </div>
+</div>
 <div id="trash" class="layer" style="z-index:66;visibility:hidden;transform:translateY(100%);transition:transform .4s var(--ease)">
   <div class="bar"><button class="ib" id="trBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl">Recycle bin</div><button class="ib" id="trEmpty" style="width:auto;padding:0 14px;border-radius:21px;font-size:13px;font-weight:700">Empty</button></div>
   <div id="trInfo" style="padding:4px 18px 10px;font-size:12px;color:var(--mu)"></div>
@@ -1024,7 +1039,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-064642';
+const UI_VERSION='20261206-064932';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1033,13 +1048,13 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.5 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.6 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
 /* ---------- stage 1: view settings, search, sort/filter, favorites, details, zoom ---------- */
 S.fav=S.fav||{};S.cfg=S.cfg||{};S.recent=S.recent||[];
-const CFGD={theme:'dark',cols:3,group:true,sort:'new',filter:'all',confirmDel:true};
+const CFGD={theme:'dark',cols:3,group:true,sort:'new',filter:'all',confirmDel:true,ssDur:4,ssFx:'fade'};
 const CFG=Object.assign({},CFGD,S.cfg);
 function saveCfg(){S.cfg=Object.assign({},CFG);save()}
 function applyCfg(){
@@ -1198,6 +1213,8 @@ function openSettings(){
   R.appendChild(seg('Confirm before delete',[[1,'On'],[0,'Off']],CFG.confirmDel?1:0,v=>CFG.confirmDel=!!+v));
   R.appendChild(seg('Default sort',SORTS.slice(0,4),CFG.sort,v=>CFG.sort=v));
   R.appendChild(seg('Default filter',FILTERS.slice(0,3),CFG.filter,v=>CFG.filter=v));
+  R.appendChild(seg('Slideshow duration',[[3,'3 s'],[4,'4 s'],[6,'6 s'],[10,'10 s']],CFG.ssDur,v=>CFG.ssDur=+v));
+  R.appendChild(seg('Slideshow transition',[['fade','Fade'],['slide','Slide'],['none','None']],CFG.ssFx,v=>CFG.ssFx=v));
   const pv=el('div','srow');pv.innerHTML='<span>Privacy</span><div class="seg"><button id="sPin">Change PIN</button><button id="sBio"></button></div>';R.appendChild(pv);
   $('#sBio').textContent='Fingerprint: '+(CFG.bio===false?'Off':'On');$('#sBio').onclick=()=>{CFG.bio=CFG.bio===false;saveCfg();openSettings()};$('#sPin').onclick=()=>{hideModal();setTimeout(changePin,200)};
   const tb=el('div','srow');tb.innerHTML='<span>Trash</span><b style="font-size:12px;color:var(--mu)">Deleted phone photos and videos stay in the recycle bin for about 30 days (Android sets this). Open it with the Trash button.</b>';R.appendChild(tb);
@@ -1267,10 +1284,59 @@ $('#selShare').onclick=()=>shareList(selItems());
 $('#selFav').onclick=()=>favList(selItems());
 $('#selAlb').onclick=()=>albumList(selItems());
 $('#selCopyTo').onclick=()=>actDest('copy',selItems());
+/* slideshow */
+const SS={on:false,list:[],i:0,playing:false,timer:null,rep:true,shf:false,hideT:null};
+function ssShow(){
+  const it=SS.list[SS.i];if(!it)return;const img=$('#ssImg');
+  $('#ssIdx').textContent=(SS.i+1)+' / '+SS.list.length;
+  const fx=CFG.ssFx||'fade';
+  img.style.transition='none';
+  if(fx==='fade'){img.style.opacity=0;img.style.transform='none'}
+  else if(fx==='slide'){img.style.opacity=0;img.style.transform='translateX(46px)'}
+  else{img.style.opacity=1;img.style.transform='none'}
+  img.onload=()=>{if(fx!=='none'){img.style.transition=fx==='fade'?'opacity .45s':'opacity .35s, transform .35s';img.style.opacity=1;img.style.transform='none'}};
+  img.src=src(it,'b');
+  if(fx==='none')img.onload=null;
+}
+function ssNext(){
+  if(SS.shf){let n=SS.i;while(SS.list.length>1&&n===SS.i)n=Math.floor(Math.random()*SS.list.length);SS.i=n}
+  else{SS.i++;if(SS.i>=SS.list.length){if(SS.rep)SS.i=0;else{SS.i=SS.list.length-1;ssShow();ssPause();toast('End of slideshow');return}}}
+  ssShow();
+}
+function ssPrev(){
+  if(SS.shf){ssNext();return}
+  SS.i--;if(SS.i<0)SS.i=SS.rep?SS.list.length-1:0;ssShow();
+}
+function ssPlay(){SS.playing=true;$('#ssPlay').textContent='Pause';clearInterval(SS.timer);SS.timer=setInterval(ssNext,Math.max(2,CFG.ssDur||4)*1000)}
+function ssPause(){SS.playing=false;$('#ssPlay').textContent='Play';clearInterval(SS.timer)}
+function ssUi(){
+  $('#ssTop').style.opacity=1;$('#ssBar').style.opacity=1;$('#ssTop').style.pointerEvents='auto';$('#ssBar').style.pointerEvents='auto';
+  clearTimeout(SS.hideT);SS.hideT=setTimeout(()=>{if(SS.playing){$('#ssTop').style.opacity=0;$('#ssBar').style.opacity=0;$('#ssTop').style.pointerEvents='none';$('#ssBar').style.pointerEvents='none'}},3000);
+}
+function startSlides(){
+  const l=V.list.filter(x=>!x.v);
+  if(!l.length){toast('No photos in this view');return}
+  SS.list=l;const cur=V.list[V.i];SS.i=Math.max(0,l.indexOf(cur));SS.on=true;
+  const s=$('#slides');s.style.visibility='visible';s.offsetHeight;s.style.opacity=1;
+  $('#ssFx').textContent=(CFG.ssFx||'fade')[0].toUpperCase()+(CFG.ssFx||'fade').slice(1);
+  $('#ssRep').style.opacity=SS.rep?1:.45;$('#ssShf').style.opacity=SS.shf?1:.45;
+  ssShow();ssPlay();ssUi();
+}
+function ssClose(){ssPause();SS.on=false;const s=$('#slides');s.style.opacity=0;setTimeout(()=>{if(!SS.on)s.style.visibility='hidden'},260)}
+$('#ssX').onclick=ssClose;
+$('#ssPlay').onclick=()=>{if(SS.playing)ssPause();else ssPlay();ssUi()};
+$('#ssNext').onclick=()=>{ssNext();ssUi()};
+$('#ssPrev').onclick=()=>{ssPrev();ssUi()};
+$('#ssFx').onclick=()=>{CFG.ssFx=CFG.ssFx==='fade'?'slide':(CFG.ssFx==='slide'?'none':'fade');saveCfg();$('#ssFx').textContent=CFG.ssFx[0].toUpperCase()+CFG.ssFx.slice(1);ssShow();ssUi()};
+$('#ssRep').onclick=()=>{SS.rep=!SS.rep;$('#ssRep').style.opacity=SS.rep?1:.45;ssUi()};
+$('#ssShf').onclick=()=>{SS.shf=!SS.shf;$('#ssShf').style.opacity=SS.shf?1:.45;ssUi()};
+$('#slides').addEventListener('click',e=>{if(e.target.id==='ssImg'||e.target.id==='slides')ssUi()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&SS.on)ssPause()});
+
 /* three-dot menu in viewer */
 $('#vMore').onclick=()=>{
   const it=V.list[V.i];if(!it)return;
-  const o=[['Share',()=>shareList([it])],['Copy',()=>cbSet('copy',[it])],['Cut',()=>cbSet('cut',[it])],['Move to...',()=>actDest('move',[it])],['Rename',()=>actRename(it)],
+  const o=[['Slideshow',()=>startSlides()],['Share',()=>shareList([it])],['Copy',()=>cbSet('copy',[it])],['Cut',()=>cbSet('cut',[it])],['Move to...',()=>actDest('move',[it])],['Rename',()=>actRename(it)],
     [S.fav[it.k]?'Remove from favorites':'Add to favorites',()=>favList([it])],['Add to album',()=>albumList([it])],['File details',()=>showDetails(it)],['Hide (private album)',()=>hideItems([it])]];
   if(it.v){o.push(['Play',()=>playVid(it.k,V.list)]);o.push(['Extract thumbnail',()=>{try{if(Android.extractThumb){Android.extractThumb(it.k);toast('Saving thumbnail...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}])}
   else o.push(['Set as wallpaper',()=>{try{if(Android.setWallpaper){Android.setWallpaper(it.k);toast('Setting wallpaper...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}]);
