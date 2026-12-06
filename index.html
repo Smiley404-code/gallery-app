@@ -234,7 +234,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
 <body>
 
 <div id="home">
-  <div class="top"><h1>Gallery</h1><div style="display:flex;align-items:center;gap:10px"><span id="total"></span><button id="uSet" class="hidden" style="font-size:12px;font-weight:700;color:var(--mu);padding:5px 10px;border-radius:12px;background:var(--s1)">USB setup</button><button id="upd" style="font-size:12px;font-weight:700;color:var(--ok);padding:5px 10px;border-radius:12px;background:var(--s1)">Update</button></div></div>
+  <div class="top"><h1>Gallery</h1><div style="display:flex;align-items:center;gap:10px"><span id="total"></span><button id="tFavT" aria-label="Favorites" title="Favorites" style="font-size:15px;line-height:1;padding:6px 9px;border-radius:12px;background:var(--s1);color:var(--mu)">&#9829;</button><button id="uSet" class="hidden" style="font-size:12px;font-weight:700;color:var(--mu);padding:5px 10px;border-radius:12px;background:var(--s1)">USB setup</button><button id="upd" style="font-size:12px;font-weight:700;color:var(--ok);padding:5px 10px;border-radius:12px;background:var(--s1)">Update</button></div></div>
   <div id="ver" style="padding:0 18px;font-size:10px;color:var(--mu);margin-top:-2px"></div>
   <div class="navrow">
     <button class="usbb hidden" id="bUsb" aria-label="USB">USB</button>
@@ -533,6 +533,7 @@ function renderCat(){
   if(c==='A'){list=items.filter(it=>!S.assign[it.k]);title='Unsorted'}
   else{list=cat.album?albumItems(cat.album):assigned(c);title=al?NAME[c]+' / '+al.name:NAME[c]}
   if(Q.on&&Q.q.trim()){list=applyView(items);title='Search'}else if(Q.on){list=applyView(items,true);title='All media'}else list=applyView(list);
+  if(favView)title='Favorites';
   $('#cTitle').textContent=title+' \u00b7 '+list.length;
   cat.grp=grouped();
   $('#cMenu').style.visibility=al?'visible':'hidden';
@@ -1023,7 +1024,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-064423';
+const UI_VERSION='20261206-064642';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1032,7 +1033,7 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.4 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.5 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
@@ -1093,7 +1094,13 @@ const grouped=()=>CFG.group&&(CFG.sort==='new'||CFG.sort==='old'||CFG.sort==='mo
 /* tools row */
 function pickFrom(title,arr,cur,set){sheet(title,arr.map(x=>[(cur===x[0]?'\u2713 ':'')+x[1],()=>{set(x[0])}]))}
 $('#tSort').onclick=()=>pickFrom('Sort by',SORTS,CFG.sort,v=>{CFG.sort=v;saveCfg();applyCfg();renderCat();if(v==='large'||v==='small')sizeNote()});
-$('#tFilter').onclick=()=>pickFrom('Filter',FILTERS,CFG.filter,v=>{if(v==='hid'){openVault();return}CFG.filter=v;saveCfg();applyCfg();renderCat();if(v==='large')sizeNote()});
+$('#tFilter').onclick=()=>pickFrom('Filter',FILTERS,CFG.filter,v=>{if(v==='hid'){openVault();return}favView=false;$('#tFavT').style.color='var(--mu)';CFG.filter=v;saveCfg();applyCfg();renderCat();if(v==='large')sizeNote()});
+let favView=false,favPrev=null;
+$('#tFavT').onclick=()=>{
+  if(SEL.on)exitSel();
+  if(!favView){favPrev=CFG.filter;CFG.filter='fav';favView=true;$('#tFavT').style.color='#ff5470';renderCat();toast('Favorites')}
+  else{CFG.filter=favPrev||'all';favView=false;$('#tFavT').style.color='var(--mu)';renderCat()}
+};
 function sizeNote(){if(!items.some(i=>i.sz))toast('File sizes need the newest app')}
 $('#tGrid').onclick=()=>{CFG.cols=CFG.cols>=5?2:CFG.cols+1;saveCfg();applyCfg();toast(CFG.cols+' columns')};
 /* search */
@@ -1120,15 +1127,31 @@ $('#vFav').onclick=()=>{const it=V.list[V.i];if(it)toggleFav(it)};
 function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);toast('Copied');return}}catch(e){}
   const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast('Could not copy')}a.remove()}
 function showDetails(it){
-  const im=$('#vImg'),w=it.w||(im.naturalWidth||0),h=it.h||(im.naturalHeight||0),fd=ms=>ms?new Date(ms).toLocaleString():'Unknown';
+  let ex=null;try{if(window.Android&&Android.getExif)ex=JSON.parse(Android.getExif(it.vid?it.vid:it.k))}catch(e){}
+  if(it.vid)ex=null;
+  const im=$('#vImg'),w=it.w||(ex&&ex.w)||(im.naturalWidth||0),h=it.h||(ex&&ex.h)||(im.naturalHeight||0),fd=ms=>ms?new Date(ms).toLocaleString():'Unknown';
   const g=(a,b)=>b?g(b,a%b):a;let ar='Unknown';if(w&&h){const k=g(w,h);ar=(w/k)+':'+(h/k)+'  ('+(w/h).toFixed(2)+')'}
   const path=(it.rp?it.rp+it.n:(isUsbK(it.k)?'USB drive / '+(it.n||''):it.k));
-  const dur=it.v&&it.du?dur_(it.du):'';
-  const rows=[['Filename',it.n||''],['Type',it.v?'Video':'Photo'],['Extension',extOf(it.n)||'?'],['Format / MIME',it.mt||extOf(it.n).toUpperCase()],
+  const dur=(it.v&&it.du)||(ex&&ex.du)?dur_((it.du)||(ex&&ex.du)):'';
+  const rows=[['Filename',it.n||''],['Type',it.v?'Video':'Photo'],['Extension',extOf(it.n)||'?'],['Format / MIME',it.mt||(ex&&ex.container)||extOf(it.n).toUpperCase()],
     ['File size',it.sz?fmt(it.sz):'Needs the newest app'],['Resolution',w&&h?w+' x '+h:'Unknown'],['Width',w||'Unknown'],['Height',h||'Unknown'],['Aspect ratio',ar],
     ['Date taken / added',fd(it.d)],['Modified',fd(it.md)],['Location / path',path]];
   if(dur)rows.push(['Duration',dur]);
-  showModal('<h3>Details</h3><div id="dRows"></div><div class="row"><button class="btn alt" id="dCn">Copy filename</button><button class="btn alt" id="dCp">Copy path</button></div><div class="row"><button class="btn" id="dOk">Close</button></div><p style="font-size:11px;color:var(--mu);margin-top:8px">EXIF, camera, GPS, codec and frame rate need the newest app and are added in a later update.</p>');
+  if(ex){
+    if(ex.fps)rows.push(['Frame rate',ex.fps+' fps']);
+    if(ex.rot)rows.push(['Rotation',ex.rot+'\u00b0']);
+    const cam=[ex.make,ex.model].filter(Boolean).join(' ');if(cam)rows.push(['Camera',cam]);
+    if(ex.dto)rows.push(['Taken (EXIF)',ex.dto]);
+    if(ex.ap)rows.push(['Aperture','f/'+ex.ap]);
+    if(ex.shut)rows.push(['Shutter',ex.shut+' s']);
+    if(ex.iso)rows.push(['ISO',ex.iso]);
+    if(ex.fl)rows.push(['Focal length',ex.fl]);
+    if(ex.flash)rows.push(['Flash',ex.flash==='0'?'Did not fire':ex.flash]);
+    if(ex.lat!==undefined)rows.push(['GPS',ex.lat.toFixed(5)+', '+ex.lon.toFixed(5)]);
+    else if(ex.geo)rows.push(['GPS',ex.geo]);
+    if(ex.sw)rows.push(['Software',ex.sw]);
+  }
+  showModal('<h3>Details</h3><div id="dRows" style="max-height:46vh;overflow-y:auto"></div><div class="row"><button class="btn alt" id="dCn">Copy filename</button><button class="btn alt" id="dCp">Copy path</button></div><div class="row"><button class="btn" id="dOk">Close</button></div>'+(ex?'':'<p style="font-size:11px;color:var(--mu);margin-top:8px">EXIF, camera, GPS, codec and frame rate need the newest app (Gallery_12).</p>'));
   rows.forEach(r=>{const d=el('div','drow');d.innerHTML='<span></span><b></b>';d.children[0].textContent=r[0];d.children[1].textContent=r[1];$('#dRows').appendChild(d)});
   $('#dCn').onclick=()=>copyText(it.n||'');$('#dCp').onclick=()=>copyText(path);$('#dOk').onclick=hideModal;
 }
