@@ -227,6 +227,7 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
 #modal .row .btn{flex:1;margin:0;text-align:center}
 #modal .opt{display:block;width:100%;text-align:left;padding:15px 8px;font-size:16px;font-weight:600;border-bottom:1px solid var(--s2)}
 #modal .opt.red{color:#ff6b84}
+.eh{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6);touch-action:none}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#fff;color:#0b0d12;padding:10px 18px;border-radius:20px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:all .3s var(--spring);z-index:90;max-width:86%;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%)}
 </style>
@@ -309,6 +310,31 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
   <div id="vtInfo" style="padding:4px 18px 10px;font-size:12px;color:var(--mu)"></div>
   <div class="scroll"><div class="grid" id="vtGrid"></div></div>
   <div id="vtAct" style="display:none;align-items:center;gap:8px;padding:10px 14px 16px;background:var(--s1)"><b id="vtN" style="flex:1;font-size:13px"></b><button class="btn alt" id="vtUn" style="flex:none;padding:12px 18px">Unhide</button><button class="btn danger" id="vtDel" style="flex:none;padding:12px 18px">Delete forever</button></div>
+</div>
+<div id="edit" class="layer" style="z-index:74;background:#0b0d12;visibility:hidden;transform:translateY(100%);transition:transform .35s var(--ease)">
+  <div class="bar">
+    <button class="ib" id="edX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ttl">Edit</div>
+    <button class="ib" id="edUndo" aria-label="Undo" style="font-size:19px">&#8634;</button>
+    <button class="ib" id="edRedo" aria-label="Redo" style="font-size:19px">&#8635;</button>
+    <button class="ib" id="edReset" style="width:auto;padding:0 10px;font-size:11px;font-weight:800;border-radius:16px">RESET</button>
+    <button class="ib" id="edSave" style="width:auto;padding:0 14px;font-size:13px;font-weight:800;border-radius:16px;color:var(--ok)">SAVE</button>
+  </div>
+  <div id="edStage" style="flex:1;position:relative;overflow:hidden;display:grid;place-items:center;min-height:0">
+    <canvas id="edCv" style="max-width:100%;max-height:100%"></canvas>
+    <div id="edCrop" style="position:absolute;border:2px solid #fff;display:none;box-shadow:0 0 0 9999px rgba(0,0,0,.45);touch-action:none"><i class="eh" data-p="nw" style="left:0;top:0"></i><i class="eh" data-p="ne" style="right:0;top:0"></i><i class="eh" data-p="sw" style="left:0;bottom:0"></i><i class="eh" data-p="se" style="right:0;bottom:0"></i></div>
+  </div>
+  <div id="edPanel" style="display:none;padding:8px 14px;background:var(--s1);max-height:36vh;overflow-y:auto"></div>
+  <div id="edTools" style="display:flex;gap:6px;overflow-x:auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom));background:var(--s1)">
+    <button class="btn alt" id="edTCrop" style="flex:none;padding:11px 13px;font-size:12px">Crop</button>
+    <button class="btn alt" id="edTRot" style="flex:none;padding:11px 13px;font-size:12px">Rotate</button>
+    <button class="btn alt" id="edTFh" style="flex:none;padding:11px 13px;font-size:12px">Flip H</button>
+    <button class="btn alt" id="edTFv" style="flex:none;padding:11px 13px;font-size:12px">Flip V</button>
+    <button class="btn alt" id="edTFree" style="flex:none;padding:11px 13px;font-size:12px">Free</button>
+    <button class="btn alt" id="edTAdj" style="flex:none;padding:11px 13px;font-size:12px">Adjust</button>
+    <button class="btn alt" id="edTFil" style="flex:none;padding:11px 13px;font-size:12px">Filters</button>
+    <button class="btn alt" id="edCmp" style="flex:none;padding:11px 13px;font-size:12px">Hold: original</button>
+  </div>
 </div>
 <div id="slides" class="layer" style="z-index:72;background:#000;visibility:hidden;opacity:0;transition:opacity .25s">
   <img id="ssImg" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain">
@@ -1039,7 +1065,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-064932';
+const UI_VERSION='20261206-065132';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1048,7 +1074,7 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.6 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.7 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
@@ -1284,6 +1310,174 @@ $('#selShare').onclick=()=>shareList(selItems());
 $('#selFav').onclick=()=>favList(selItems());
 $('#selAlb').onclick=()=>albumList(selItems());
 $('#selCopyTo').onclick=()=>actDest('copy',selItems());
+/* photo editor */
+const ED={on:false,it:null,img:null,ops:[],idx:-1,adj:null,crop:null};
+const EDADJ=()=>({br:1,co:1,sa:1,wa:0,ex:1,gr:0,bl:0,sh:0,hr:0});
+function edOpen(it){
+  if(it.v||it.vid)return;
+  ED.it=it;ED.ops=[];ED.idx=-1;ED.adj=EDADJ();ED.on=true;
+  const img=new Image();
+  img.onload=()=>{ED.img=img;edRender();edUpd();
+    const L=$('#edit');L.style.visibility='visible';L.offsetHeight;L.style.transform='translateY(0)'};
+  img.onerror=()=>{toast('Could not load this photo');ED.on=false};
+  img.src=src(it,'b');
+}
+function edClose(){edPanel(null);$('#edCrop').style.display='none';ED.on=false;const L=$('#edit');L.style.transform='translateY(100%)';setTimeout(()=>{if(!ED.on)L.style.visibility='hidden'},360)}
+function edBase(maxSide){
+  const img=ED.img;let w=img.naturalWidth,h=img.naturalHeight;
+  const sc=maxSide?Math.min(1,maxSide/Math.max(w,h)):1;
+  w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  c.getContext('2d').drawImage(img,0,0,w,h);return c;
+}
+function edGeo(c,op){
+  if(op.t==='rot90'){const o=document.createElement('canvas');o.width=c.height;o.height=c.width;const x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
+  if(op.t==='flipH'||op.t==='flipV'){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.translate(op.t==='flipH'?c.width:0,op.t==='flipV'?c.height:0);x.scale(op.t==='flipH'?-1:1,op.t==='flipV'?-1:1);x.drawImage(c,0,0);return o}
+  if(op.t==='free'){const r=op.deg*Math.PI/180,cs=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r));
+    const w=Math.max(1,Math.round(c.width*cs+c.height*sn)),h=Math.max(1,Math.round(c.width*sn+c.height*cs));
+    const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');
+    x.fillStyle='#000';x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.rotate(r);x.drawImage(c,-c.width/2,-c.height/2);return o}
+  if(op.t==='crop'){const sx=Math.round(op.x*c.width),sy=Math.round(op.y*c.height),sw=Math.max(1,Math.round(op.w*c.width)),sh=Math.max(1,Math.round(op.h*c.height));
+    const o=document.createElement('canvas');o.width=sw;o.height=sh;o.getContext('2d').drawImage(c,sx,sy,sw,sh,0,0,sw,sh);return o}
+  return c;
+}
+function edFilterStr(a){
+  let f='brightness('+(a.br*a.ex).toFixed(3)+') contrast('+a.co+') saturate('+a.sa+')';
+  if(a.wa)f+=' sepia('+(a.wa*0.55).toFixed(3)+')';
+  if(a.hr)f+=' hue-rotate('+a.hr+'deg)';
+  if(a.gr)f+=' grayscale('+a.gr+')';
+  if(a.bl)f+=' blur('+a.bl+'px)';
+  return f;
+}
+function edSharpen(c,k){
+  try{
+    const x=c.getContext('2d');const id=x.getImageData(0,0,c.width,c.height);
+    const d=id.data,w=c.width,h=c.height;const s2=new Uint8ClampedArray(d);
+    for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){
+      const p=(y*w+xx)*4;
+      for(let ch=0;ch<3;ch++){const i=p+ch;d[i]=s2[i]*(1+4*k)-k*(s2[i-4]+s2[i+4]+s2[i-w*4]+s2[i+w*4])}
+    }
+    x.putImageData(id,0,0);
+  }catch(e){}
+}
+function edPipeline(maxSide){
+  let c=edBase(maxSide);
+  for(let i=0;i<=ED.idx;i++)c=edGeo(c,ED.ops[i]);
+  const o=document.createElement('canvas');o.width=c.width;o.height=c.height;
+  const x=o.getContext('2d');x.filter=edFilterStr(ED.adj);x.drawImage(c,0,0);
+  if(ED.adj.sh>0)edSharpen(o,ED.adj.sh);
+  return o;
+}
+function edRender(){if(!ED.img)return;const o=edPipeline(1500);const cv=$('#edCv');cv.width=o.width;cv.height=o.height;cv.getContext('2d').drawImage(o,0,0)}
+function edUpd(){$('#edUndo').style.opacity=ED.idx>=0?1:.35;$('#edRedo').style.opacity=ED.idx<ED.ops.length-1?1:.35}
+function edPush(op){ED.ops=ED.ops.slice(0,ED.idx+1);ED.ops.push(op);ED.idx++;edRender();edUpd()}
+$('#edUndo').onclick=()=>{if(ED.idx>=0){ED.idx--;edRender();edUpd()}};
+$('#edRedo').onclick=()=>{if(ED.idx<ED.ops.length-1){ED.idx++;edRender();edUpd()}};
+$('#edReset').onclick=()=>{ED.ops=[];ED.idx=-1;ED.adj=EDADJ();edRender();edUpd();edPanel(null);toast('Reset')};
+$('#edX').onclick=()=>{if(ED.idx>=0)confirmBox('Discard edits?','Your changes are not saved.','Discard',edClose);else edClose()};
+function edPanel(name){
+  const p=$('#edPanel');
+  if(!name){p.style.display='none';p.innerHTML='';return}
+  p.style.display='block';p.innerHTML='';
+  if(name==='free'){
+    p.innerHTML='<div style="display:flex;align-items:center;gap:10px"><input id="edFreeR" type="range" min="-45" max="45" value="0" style="flex:1"><b id="edFreeV" style="width:44px;text-align:right">0\u00b0</b><button class="btn alt" id="edFreeOk" style="padding:8px 14px">Apply</button></div>';
+    $('#edFreeR').oninput=e=>$('#edFreeV').textContent=e.target.value+'\u00b0';
+    $('#edFreeOk').onclick=()=>{const d=+$('#edFreeR').value;if(d)edPush({t:'free',deg:d});edPanel(null)};
+  }
+  if(name==='adjust'){
+    const rows=[['Brightness','br',0.5,1.5],['Contrast','co',0.5,1.5],['Saturation','sa',0,2],['Warmth','wa',0,1],['Exposure','ex',0.5,1.5],['Sharpness','sh',0,1],['Blur','bl',0,6],['Grayscale','gr',0,1]];
+    rows.forEach(r=>{
+      const d=el('div');d.style.cssText='display:flex;align-items:center;gap:10px;margin:7px 0';
+      d.innerHTML='<span style="width:78px;font-size:12px"></span><input type="range" style="flex:1"><b style="width:38px;text-align:right;font-size:11px"></b>';
+      d.children[0].textContent=r[0];
+      const inp=d.children[1];inp.min=r[2];inp.max=r[3];inp.step=0.01;inp.value=ED.adj[r[1]];
+      const bv=d.children[2];bv.textContent=(+inp.value).toFixed(2);
+      inp.oninput=()=>{ED.adj[r[1]]=+inp.value;bv.textContent=(+inp.value).toFixed(2);edRender()};
+      p.appendChild(d);
+    });
+  }
+  if(name==='filters'){
+    const F=[['None',{}],['Vivid',{sa:1.4,co:1.12}],['Warm',{wa:.45,br:1.03}],['Cool',{hr:14,sa:1.08,br:1.02}],['B&W',{gr:1,co:1.1}],['Sepia',{wa:1}],['Fade',{co:.85,br:1.08,sa:.8}],['Drama',{co:1.3,sa:1.15,br:.96}]];
+    const row=el('div');row.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    F.forEach(f=>{const b=el('button','btn alt');b.style.padding='9px 13px';b.textContent=f[0];
+      b.onclick=()=>{ED.adj=Object.assign(EDADJ(),f[1]);edRender();edPanel(null)};
+      row.appendChild(b)});
+    p.appendChild(row);
+  }
+}
+$('#edTRot').onclick=()=>edPush({t:'rot90'});
+$('#edTFh').onclick=()=>edPush({t:'flipH'});
+$('#edTFv').onclick=()=>edPush({t:'flipV'});
+$('#edTFree').onclick=()=>edPanel('free');
+$('#edTAdj').onclick=()=>edPanel('adjust');
+$('#edTFil').onclick=()=>edPanel('filters');
+$('#edCmp').addEventListener('pointerdown',()=>{if(!ED.img)return;const b=edBase(1500);const cv=$('#edCv');cv.width=b.width;cv.height=b.height;cv.getContext('2d').drawImage(b,0,0)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#edCmp').addEventListener(ev,()=>{if(ED.on)edRender()}));
+/* crop */
+function edCropDraw(){const c=ED.crop,o=$('#edCrop');o.style.left=(c.l+c.x)+'px';o.style.top=(c.t+c.y)+'px';o.style.width=c.w+'px';o.style.height=c.h+'px'}
+$('#edTCrop').onclick=()=>{
+  const cv=$('#edCv'),st=$('#edStage');const cr=cv.getBoundingClientRect(),sr=st.getBoundingClientRect();
+  if(!cr.width){toast('Photo is still loading');return}
+  ED.crop={l:cr.left-sr.left,t:cr.top-sr.top,x:0,y:0,w:cr.width,h:cr.height,cw:cr.width,ch:cr.height};
+  $('#edCrop').style.display='block';edCropDraw();
+  const p=$('#edPanel');p.style.display='block';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><span style="flex:1;font-size:12px;color:var(--mu)">Drag the corners to crop, drag the middle to move</span><button class="btn alt" id="edCrX" style="padding:8px 12px">Cancel</button><button class="btn" id="edCrOk" style="padding:8px 14px">Apply</button></div>';
+  $('#edCrX').onclick=()=>{$('#edCrop').style.display='none';edPanel(null)};
+  $('#edCrOk').onclick=()=>{
+    const c=ED.crop;
+    const fx=c.x/c.cw,fy=c.y/c.ch,fw=c.w/c.cw,fh=c.h/c.ch;
+    $('#edCrop').style.display='none';edPanel(null);
+    if(fw>0.02&&fh>0.02&&(fw<0.999||fh<0.999||fx>0.001||fy>0.001))edPush({t:'crop',x:fx,y:fy,w:fw,h:fh});
+  };
+};
+(function(){
+  const o=$('#edCrop');let drag=null;
+  o.addEventListener('pointerdown',e=>{
+    if(!ED.crop)return;
+    const r=o.getBoundingClientRect();const px=e.clientX-r.left,py=e.clientY-r.top;
+    let pos=e.target.dataset&&e.target.dataset.p;
+    if(!pos)pos='move';
+    drag={pos:pos,sx:e.clientX,sy:e.clientY,c:Object.assign({},ED.crop)};
+    try{o.setPointerCapture(e.pointerId)}catch(e2){}
+    e.preventDefault();
+  });
+  o.addEventListener('pointermove',e=>{
+    if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;const c=drag.c;
+    let x=c.x,y=c.y,w=c.w,h=c.h;
+    if(drag.pos==='move'){x=c.x+dx;y=c.y+dy}
+    else{
+      if(drag.pos.indexOf('w')>=0){x=c.x+dx;w=c.w-dx}
+      if(drag.pos.indexOf('e')>=0){w=c.w+dx}
+      if(drag.pos.indexOf('n')>=0){y=c.y+dy;h=c.h-dy}
+      if(drag.pos.indexOf('s')>=0){h=c.h+dy}
+      if(w<30){if(drag.pos.indexOf('w')>=0)x+=w-30;w=30}
+      if(h<30){if(drag.pos.indexOf('n')>=0)y+=h-30;h=30}
+    }
+    x=Math.max(0,Math.min(c.cw-30,x));y=Math.max(0,Math.min(c.ch-30,y));
+    w=Math.min(c.cw-x,w);h=Math.min(c.ch-y,h);
+    ED.crop.x=x;ED.crop.y=y;ED.crop.w=w;ED.crop.h=h;edCropDraw();
+  });
+  ['pointerup','pointercancel'].forEach(ev=>o.addEventListener(ev,()=>{drag=null}));
+})();
+/* save */
+$('#edSave').onclick=()=>{
+  const opts=[['Save a copy',()=>edDoSave(false)]];
+  if(ED.it&&!isUsbK(ED.it.k))opts.push(['Replace original',()=>confirmBox('Replace original?','The original photo is overwritten with the edited version. This cannot be undone.','Replace',()=>edDoSave(true))]);
+  sheet('Save edited photo',opts);
+};
+function edDoSave(replace){
+  if(!(window.Android&&Android.saveEdit)){toast('Saving edits needs the newest app (Gallery_12)');return}
+  toast('Saving...');
+  const finish=()=>{try{const full=edPipeline(0);const b64=full.toDataURL('image/jpeg',0.95).split(',')[1];Android.saveEdit(ED.it.k,b64,replace)}catch(e){toast('Saving edits needs the newest app (Gallery_12)')}edRender()};
+  const fim=new Image();
+  fim.onload=()=>{if(fim.naturalWidth>ED.img.naturalWidth){const keep=ED.img;ED.img=fim;finish();ED.img=keep}else finish()};
+  fim.onerror=finish;
+  fim.src='/i?u='+encodeURIComponent(ED.it.k)+'&v=0&s=f';
+}
+window.editSaved=function(ok,key){
+  if(ok){toast('Saved');edClose();window.reloadMedia()}else toast('Could not save the edit');
+};
+
 /* slideshow */
 const SS={on:false,list:[],i:0,playing:false,timer:null,rep:true,shf:false,hideT:null};
 function ssShow(){
@@ -1339,7 +1533,7 @@ $('#vMore').onclick=()=>{
   const o=[['Slideshow',()=>startSlides()],['Share',()=>shareList([it])],['Copy',()=>cbSet('copy',[it])],['Cut',()=>cbSet('cut',[it])],['Move to...',()=>actDest('move',[it])],['Rename',()=>actRename(it)],
     [S.fav[it.k]?'Remove from favorites':'Add to favorites',()=>favList([it])],['Add to album',()=>albumList([it])],['File details',()=>showDetails(it)],['Hide (private album)',()=>hideItems([it])]];
   if(it.v){o.push(['Play',()=>playVid(it.k,V.list)]);o.push(['Extract thumbnail',()=>{try{if(Android.extractThumb){Android.extractThumb(it.k);toast('Saving thumbnail...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}])}
-  else o.push(['Set as wallpaper',()=>{try{if(Android.setWallpaper){Android.setWallpaper(it.k);toast('Setting wallpaper...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}]);
+  else{o.push(['Edit',()=>edOpen(it)]);o.push(['Set as wallpaper',()=>{try{if(Android.setWallpaper){Android.setWallpaper(it.k);toast('Setting wallpaper...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}])}
   o.push(['Delete',()=>actDelete([it]),1]);
   sheet('Options',o);
 };
@@ -1495,4 +1689,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!A.open){
 })();
 </script>
 </body>
-</html>
+  </html>
