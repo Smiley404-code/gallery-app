@@ -500,7 +500,7 @@ function renderCat(){
 }
 function openCat(c){
   if(SEL.on)exitSel();
-  if(U.open&&!U.busy){closeUsb()}
+  if(U.open){U.tab=c==='A'?'U':c;U.alb=null;renderUsb();const sc=$('#uScroll');if(sc)sc.scrollTop=0;return}
   cat.c=c;cat.album=null;cat.pickCover=false;
   renderCat();$('#homeScroll').scrollTop=0;
 }
@@ -597,7 +597,7 @@ function closeAll(){
   setTimeout(()=>{L.style.transition='clip-path .25s';L.style.clipPath='circle(0px at '+x+'px '+y+'px)'},540);
   setTimeout(()=>{L.style.visibility='hidden';A.open=false},800);
 }
-$('#bAll').onclick=()=>openAll();$('#allClose').onclick=closeAll;$('#doneBtn').onclick=closeAll;
+$('#bAll').onclick=()=>{if(U.open){const w=$('#uSwipe');if(w&&!w.disabled)w.click();else toast('Nothing to sort on USB');return}openAll()};$('#allClose').onclick=closeAll;$('#doneBtn').onclick=closeAll;
 
 function showInd(c,v){const i=$(c==='P'?'#indL':'#indR'),e=$(c==='P'?'#edgeL':'#edgeR');i.style.transition=e.style.transition='opacity .12s';i.style.opacity=e.style.opacity=v}
 function commit(c){
@@ -667,17 +667,23 @@ stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercance
 /* ---------- USB ---------- */
 const U={open:false,hasTree:false,ok:false,info:null,media:[],tab:'U',src:'E',alb:null,probing:false,scanning:false,busy:false};
 const fmt=b=>{if(b==null||b<0)return '?';const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return (i?b.toFixed(1):b)+' '+u[i]};
+function usbNav(){
+  const n=t=>U.media.filter(it=>{const a=S.assign[it.k];return t==='P'||t==='W'?(a&&a.c===t):!a}).length;
+  $('#nP').textContent=n('P')+' USB';$('#nW').textContent=n('W')+' USB';
+  $('#bP').classList.toggle('sel',U.tab==='P');$('#bW').classList.toggle('sel',U.tab==='W');
+}
 function ulist(){return U.media.filter(it=>{const a=S.assign[it.k];if(U.alb)return a&&a.a===U.alb;return U.tab==='A'||(U.tab==='U'&&!a)||(a&&a.c===U.tab)})}
 function openUsb(){
   if(SEL.on)exitSel();
   U.open=true;
   try{U.hasTree=Android.usbHasTree()}catch(e){U.hasTree=false}
-  const L=$('#usb');L.style.top='0px';L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
+  const L=$('#usb');L.style.top=Math.round($('.navrow').getBoundingClientRect().bottom)+'px';L.style.transition='none';L.style.transform='translateY(100%)';L.style.visibility='visible';L.offsetHeight;
   L.style.transition='';L.style.transform='translateY(0)';
   if(U.hasTree&&!U.media.length&&!U.scanning)startScan();else renderUsb();
 }
 function closeUsb(){
   if(SEL.on)exitSel();
+
   if(U.busy){toast('Wait for the copy to finish');return}
   const L=$('#usb');L.style.transform='translateY(100%)';U.open=false;
   setTimeout(()=>{if(!U.open)L.style.visibility='hidden'},470);renderHome();
@@ -711,6 +717,7 @@ function storeBox(){
 }
 function renderUsb(){
   storeBox();
+  usbNav();
   $('#uSel').style.visibility=U.media.length?'visible':'hidden';
   U.src='E';$('#uSrc').classList.add('hidden');
   const top=$('#uTop'),tabs=$('#uTabs'),act=$('#uAct'),grid_=$('#uGrid');
@@ -940,7 +947,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-054702';
+const UI_VERSION='20261206-055623';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
