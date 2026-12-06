@@ -77,7 +77,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .plus svg{width:26px;height:26px}
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
-.cell{position:relative;aspect-ratio:1;background:var(--s1);overflow:hidden;display:block;width:100%}
+.cell img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.cell{-webkit-touch-callout:none;position:relative;aspect-ratio:1;background:var(--s1);overflow:hidden;display:block;width:100%}
 .cell img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
 .cell img.ok{opacity:1}
 .vb{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.6);border-radius:10px;padding:2px 7px 2px 6px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px}
@@ -175,8 +176,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #viewer .nav{position:absolute;top:50%;width:46px;height:70px;margin-top:-35px;background:rgba(0,0,0,.35);font-size:28px;display:grid;place-items:center}
 #viewer .nav.l{left:0;border-radius:0 16px 16px 0}
 #viewer .nav.r{right:0;border-radius:16px 0 0 16px}
-#viewer .vact{display:flex;gap:10px;padding:10px 16px 18px;justify-content:center}
-#viewer .vact .btn{flex:1;margin:0;text-align:center;font-size:14px;padding:12px 8px}
+#viewer .vact{display:flex;flex-direction:column;gap:8px;padding:10px 16px 18px}
+#viewer .vact .vr{display:flex;gap:8px}
+#viewer .vact .btn.dl{background:rgba(255,84,112,.9);color:#fff}
+#viewer .vact .btn{flex:1;margin:0;text-align:center;font-size:14px;padding:12px 4px}
 #modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:end center;opacity:0;transition:opacity .2s;visibility:hidden}
 #modal .box{width:100%;max-width:520px;background:var(--s1);border-radius:26px 26px 0 0;padding:20px 18px 22px;transform:translateY(40px);transition:transform .35s var(--spring)}
 #modal.show{opacity:1}
@@ -335,9 +338,15 @@ function grid(box,list,tap,opts){
       b.dataset.k=it.k;
       if(SEL.on&&SEL.set.has(it.k)){b.classList.add('sel');b.appendChild(el('i','ck','\u2713'))}
       let lt=null,lp=false;
-      b.addEventListener('pointerdown',()=>{lp=false;clearTimeout(lt);lt=setTimeout(()=>{lp=true;if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}if(!SEL.on)startSel(list);toggleSel(it)},480)});
-      ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(lt)));
-      b.addEventListener('contextmenu',e=>e.preventDefault());
+      let tx=0,ty=0;
+      const fire=()=>{lp=true;if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}if(!SEL.on)startSel(list);toggleSel(it)};
+      const arm=()=>{lp=false;clearTimeout(lt);lt=setTimeout(fire,450)};
+      b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')arm()});
+      ['pointerup','pointerleave'].forEach(ev=>b.addEventListener(ev,e=>{if(e.pointerType!=='touch')clearTimeout(lt)}));
+      b.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;arm()},{passive:true});
+      b.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.abs(t.clientX-tx)>14||Math.abs(t.clientY-ty)>14)clearTimeout(lt)},{passive:true});
+      ['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(lt)));
+      b.addEventListener('contextmenu',e=>{e.preventDefault();if(!lp&&!SEL.on){clearTimeout(lt);fire()}});
       b.onclick=()=>{if(lp){lp=false;return}if(SEL.on){toggleSel(it);return}tap(it,i)};
       frag.appendChild(b);
     }
@@ -526,6 +535,10 @@ function showV(){
   $('#vPrev').style.visibility=V.i>0?'visible':'hidden';
   $('#vNext').style.visibility=V.i<V.list.length-1?'visible':'hidden';
   const act=$('#vAct');act.innerHTML='';
+  const row1=el('div','vr');
+  [['Delete',()=>actDelete([it]),'dl'],['Copy',()=>actDest('copy',[it])],['Move',()=>actDest('move',[it])],['Rename',()=>actRename(it)]].forEach(x=>{const b=el('button','btn alt'+(x[2]?' dl':''));b.textContent=x[0];b.onclick=x[1];row1.appendChild(b)});
+  act.appendChild(row1);
+  const row2=el('div','vr');act.appendChild(row2);
   if(a){
     const al=a.a&&S.albums.find(x=>x.id===a.a);
     const m=el('button','btn alt');m.textContent=(al?al.name:'No album')+' \u00b7 Change';
@@ -534,9 +547,9 @@ function showV(){
     r.onclick=()=>{delete S.assign[it.k];save();
       if(V.opt.c){V.list=V.list.filter(x=>x.k!==it.k);if(V.i>=V.list.length)V.i=V.list.length-1}
       toast('Moved back to unsorted');showV()};
-    act.appendChild(m);act.appendChild(r);
+    row2.appendChild(m);row2.appendChild(r);
   }else{
-    const t=el('div');t.style.cssText='color:var(--mu);font-size:13px';t.textContent='Not sorted yet';act.appendChild(t);
+    const t=el('div');t.style.cssText='color:var(--mu);font-size:13px';t.textContent='Not sorted yet. Use Move > Label only to add it to an album.';row2.appendChild(t);
   }
 }
 $('#vClose').onclick=closeViewer;
@@ -897,6 +910,7 @@ window.fileOpDone=function(){
   OP.busy=false;$('#busy').style.display='none';save();
   const n=OP.ok.size,f=OP.fail.size;
   exitSel();window.reloadMedia();if(U.open)renderUsb();
+  if($('#viewer').style.visibility==='visible'&&V.list){V.list=V.list.filter(x=>!OP.removed.has(x.k));if(!V.list.length)closeViewer();else{if(V.i>=V.list.length)V.i=V.list.length-1;showV()}}
   if(A.open){A.q=A.q.filter(x=>!OP.removed.has(x.k)&&!(OP.op==='rename'&&false));setCard()}
   const w=({delete:'deleted',copy:'copied',move:'moved',rename:'renamed'})[OP.op];
   toast(n+' '+w+(f?', '+f+' failed (left as they were)':''));
@@ -949,7 +963,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-060023';
+const UI_VERSION='20261206-060731';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
