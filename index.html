@@ -351,6 +351,16 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
     <button class="btn alt" id="ssFx" style="flex:1;min-width:0;padding:12px 2px;font-size:13px">Fade</button>
   </div>
 </div>
+<div id="store" class="layer" style="z-index:67;visibility:hidden;transform:translateY(100%);transition:transform .4s var(--ease)">
+  <div class="bar"><button class="ib" id="stBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl">Storage</div></div>
+  <div class="scroll"><div id="stBody" style="padding:6px 16px 24px"></div></div>
+</div>
+<div id="dups" class="layer" style="z-index:67;visibility:hidden;transform:translateY(100%);transition:transform .4s var(--ease)">
+  <div class="bar"><button class="ib" id="dpBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl">Duplicate finder</div><button class="ib" id="dpScan" style="width:auto;padding:0 14px;border-radius:21px;font-size:13px;font-weight:700">Scan</button></div>
+  <div id="dpInfo" style="padding:4px 18px 10px;font-size:12px;color:var(--mu)"></div>
+  <div class="scroll"><div id="dpList" style="padding:0 14px 20px"></div></div>
+  <div id="dpAct" style="display:none;align-items:center;gap:8px;padding:10px 14px 16px;background:var(--s1)"><b id="dpN" style="flex:1;font-size:13px"></b><button class="btn danger" id="dpDel" style="flex:none;padding:12px 18px">Delete selected</button></div>
+</div>
 <div id="trash" class="layer" style="z-index:66;visibility:hidden;transform:translateY(100%);transition:transform .4s var(--ease)">
   <div class="bar"><button class="ib" id="trBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl">Recycle bin</div><button class="ib" id="trEmpty" style="width:auto;padding:0 14px;border-radius:21px;font-size:13px;font-weight:700">Empty</button></div>
   <div id="trInfo" style="padding:4px 18px 10px;font-size:12px;color:var(--mu)"></div>
@@ -1065,7 +1075,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-065132';
+const UI_VERSION='20261206-065502';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1074,7 +1084,7 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.7 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.10 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
@@ -1244,6 +1254,10 @@ function openSettings(){
   const pv=el('div','srow');pv.innerHTML='<span>Privacy</span><div class="seg"><button id="sPin">Change PIN</button><button id="sBio"></button></div>';R.appendChild(pv);
   $('#sBio').textContent='Fingerprint: '+(CFG.bio===false?'Off':'On');$('#sBio').onclick=()=>{CFG.bio=CFG.bio===false;saveCfg();openSettings()};$('#sPin').onclick=()=>{hideModal();setTimeout(changePin,200)};
   const tb=el('div','srow');tb.innerHTML='<span>Trash</span><b style="font-size:12px;color:var(--mu)">Deleted phone photos and videos stay in the recycle bin for about 30 days (Android sets this). Open it with the Trash button.</b>';R.appendChild(tb);
+  const du=el('div','srow');du.innerHTML='<span>Duplicates</span><div class="seg"><button id="sDup">Find duplicates</button></div>';R.appendChild(du);
+  $('#sDup').onclick=()=>{hideModal();setTimeout(openDups,200)};
+  const st=el('div','srow');st.innerHTML='<span>Storage</span><div class="seg"><button id="sStore">Storage dashboard</button></div>';R.appendChild(st);
+  $('#sStore').onclick=()=>{hideModal();setTimeout(openStore,200)};
   const ab=el('div','srow');ab.innerHTML='<span>About</span><b style="font-size:12px;color:var(--mu)"></b>';ab.children[1].textContent=$('#ver').textContent;R.appendChild(ab);
   $('#sOk').onclick=hideModal;
   $('#sReset').onclick=()=>{Object.assign(CFG,CFGD);saveCfg();applyCfg();renderCat();openSettings();toast('Preferences reset')};
@@ -1476,6 +1490,105 @@ function edDoSave(replace){
 }
 window.editSaved=function(ok,key){
   if(ok){toast('Saved');edClose();window.reloadMedia()}else toast('Could not save the edit');
+};
+
+/* storage dashboard */
+function openStore(){
+  const L=$('#store');L.style.visibility='visible';L.offsetHeight;L.style.transform='translateY(0)';
+  const B=$('#stBody');B.innerHTML='<p style="color:var(--mu);font-size:13px">Reading storage...</p>';
+  let s=null;try{if(window.Android&&Android.storageStats)s=JSON.parse(Android.storageStats())}catch(e){}
+  if(!s||!s.total){B.innerHTML='<p style="color:var(--mu);font-size:13px">The storage dashboard needs the newest app (Gallery_12).</p>';return}
+  const used=s.total-s.free;
+  const bar=(label,val,tot,color)=>{
+    const pc=tot?Math.min(100,Math.round(val*100/tot)):0;
+    return '<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span>'+label+'</span><b>'+fmt(val)+'</b></div><div style="height:10px;border-radius:6px;background:var(--s2);overflow:hidden"><div style="height:100%;width:'+pc+'%;border-radius:6px;background:'+color+'"></div></div></div>';
+  };
+  let h='<div style="background:var(--s1);border-radius:18px;padding:14px 16px;margin-top:8px">'
+    +'<div style="font-size:13px;font-weight:800;margin-bottom:4px">'+fmt(used)+' used of '+fmt(s.total)+' ('+(s.total?Math.round(used*100/s.total):0)+'%)</div>'
+    +'<div style="height:12px;border-radius:7px;background:var(--s2);overflow:hidden"><div style="height:100%;width:'+(s.total?Math.min(100,Math.round(used*100/s.total)):0)+'%;background:linear-gradient(90deg,#7c5cff,#ff5470)"></div></div>'
+    +'<div style="font-size:11px;color:var(--mu);margin-top:6px">'+fmt(s.free)+' free</div></div>';
+  h+='<div style="background:var(--s1);border-radius:18px;padding:6px 16px;margin-top:12px">'
+    +bar('Photos',s.photos,used,'#7c5cff')+bar('Videos',s.videos,used,'#ff8a3d')+bar('Screenshots',s.shots,used,'#3ddc97')+'</div>';
+  h+='<div style="font-size:13px;font-weight:800;margin:16px 2px 8px">Largest files</div>';
+  B.innerHTML=h;
+  (s.large||[]).forEach(it=>{
+    const r=el('button');r.style.cssText='display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--s1);border-radius:14px;padding:8px;margin-bottom:6px';
+    const im=new Image();im.style.cssText='width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none';im.src=src(it,'t');r.appendChild(im);
+    const tx=el('div');tx.style.cssText='flex:1;min-width:0';
+    tx.innerHTML='<div style="font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><div style="font-size:11px;color:var(--mu)"></div>';
+    tx.children[0].textContent=it.n||'';tx.children[1].textContent=fmt(it.sz)+(it.v?' \u00b7 video':'');
+    r.appendChild(tx);
+    r.onclick=()=>{const itm=map.get(it.k);if(itm)showDetails(itm)};
+    B.appendChild(r);
+  });
+}
+$('#stBack').onclick=()=>{const L=$('#store');L.style.transform='translateY(100%)';setTimeout(()=>{L.style.visibility='hidden'},400)};
+
+/* duplicate finder */
+const DP={groups:[],sel:new Set(),scanning:false};
+function openDups(){
+  const L=$('#dups');L.style.visibility='visible';L.offsetHeight;L.style.transform='translateY(0)';
+  if(!DP.groups.length&&!DP.scanning)startDupScan();else dpRender();
+}
+function closeDups(){const L=$('#dups');L.style.transform='translateY(100%)';setTimeout(()=>{L.style.visibility='hidden'},400)}
+$('#dpBack').onclick=closeDups;
+$('#dpScan').onclick=startDupScan;
+function startDupScan(){
+  if(!(window.Android&&Android.dupScan)){$('#dpInfo').textContent='The duplicate finder needs the newest app (Gallery_12).';return}
+  if(DP.scanning)return;
+  DP.scanning=true;DP.sel.clear();DP.groups=[];
+  $('#dpInfo').textContent='Scanning your photos and videos...';
+  $('#dpList').innerHTML='';dpAct();
+  try{Android.dupScan()}catch(e){DP.scanning=false;$('#dpInfo').textContent='The duplicate finder needs the newest app (Gallery_12).'}
+}
+window.dupProg=function(d,t){if(DP.scanning)$('#dpInfo').textContent='Scanning '+d+' / '+t+'...'};
+window.dupDone=function(json){
+  DP.scanning=false;
+  try{
+    const r=JSON.parse(json);DP.groups=[];
+    (r.exact||[]).forEach(g=>DP.groups.push({kind:'Exact copies',size:g.size,items:g.items}));
+    (r.similar||[]).forEach(g=>DP.groups.push({kind:'Look-alike photos',items:g.items}));
+  }catch(e){DP.groups=[]}
+  dpRender();
+};
+function dpAct(){
+  const n=DP.sel.size;
+  $('#dpAct').style.display=n?'flex':'none';
+  $('#dpN').textContent=n+' selected';
+}
+function dpRender(){
+  $('#dpInfo').textContent=DP.scanning?'Scanning...':(DP.groups.length?DP.groups.length+' group'+(DP.groups.length===1?'':'s')+'. Nothing is deleted automatically: tap the copies you want to remove, keep the one you want to stay.':'No duplicates found. Tap Scan to check again.');
+  const L=$('#dpList');L.innerHTML='';
+  DP.groups.forEach((g,gi)=>{
+    const box=el('div');box.style.cssText='background:var(--s1);border-radius:18px;padding:10px 12px;margin-bottom:12px';
+    const h=el('div');h.style.cssText='font-size:12px;font-weight:800;margin-bottom:8px;color:var(--tx)';
+    h.textContent=g.kind+' \u00b7 '+g.items.length+' items'+(g.size?' \u00b7 '+fmt(g.size)+' each':'');
+    box.appendChild(h);
+    const row=el('div');row.style.cssText='display:flex;gap:8px;overflow-x:auto';
+    g.items.forEach(it=>{
+      const c=el('button','cell');c.style.cssText='flex:none;width:96px;height:96px;border-radius:14px';
+      const im=new Image();im.alt='';im.src=src(it,'t');c.appendChild(im);
+      const tag=el('span','vb',(it.v?'\u25b6 ':'')+(it.n||''));tag.style.cssText='left:3px;right:3px;bottom:3px;font-size:9px';c.appendChild(tag);
+      if(DP.sel.has(it.k)){c.classList.add('sel');c.appendChild(el('i','ck','\u2713'))}
+      c.onclick=()=>{if(DP.sel.has(it.k))DP.sel.delete(it.k);else DP.sel.add(it.k);dpRender()};
+      const sub=el('div');sub.style.cssText='font-size:9px;color:var(--mu);width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      sub.textContent=(it.rp||'').replace(/\/storage\/emulated\/0\//,'')||'';
+      const wrap=el('div');wrap.style.flex='none';wrap.appendChild(c);wrap.appendChild(sub);
+      row.appendChild(wrap);
+    });
+    box.appendChild(row);
+    L.appendChild(box);
+  });
+  dpAct();
+}
+$('#dpDel').onclick=()=>{
+  const ks=[...DP.sel];if(!ks.length)return;
+  const list=ks.map(k=>map.get(k)).filter(Boolean);
+  if(!list.length){toast('These items are no longer in the gallery');return}
+  actDelete(list);
+  DP.groups.forEach(g=>g.items=g.items.filter(i=>!DP.sel.has(i.k)));
+  DP.groups=DP.groups.filter(g=>g.items.length>1);
+  DP.sel.clear();dpRender();
 };
 
 /* slideshow */
