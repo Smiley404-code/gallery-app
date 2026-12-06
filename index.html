@@ -39,7 +39,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #selBar .r1{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 #selBar .r1 b{flex:1;font-size:15px}
 #selBar .r1 button{padding:7px 12px;border-radius:14px;background:var(--s2);font-size:13px;font-weight:700}
-#selBar .r2{display:flex;gap:6px}
+#selBar .r2,#selBar .r3{display:flex;gap:6px}
+#selBar .r3{margin-top:6px}
+#selBar .r3 button{flex:1;padding:10px 4px;border-radius:16px;background:var(--s2);font-size:12px;font-weight:700}
+#cbBar{position:fixed;left:10px;right:10px;bottom:14px;z-index:74;display:none;align-items:center;gap:8px;background:var(--s1);border-radius:20px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55);border:1.5px solid var(--ok)}
+#cbBar b{flex:1;font-size:14px}
+#cbBar button{padding:9px 16px;border-radius:14px;background:var(--s2);font-size:13px;font-weight:800}
+#cbBar #cbPaste{background:var(--ok);color:#04130e}
+.cell.cut{opacity:.45}
+.cell .ctag{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-style:normal;font-size:13px;border-radius:10px;padding:1px 6px}
 #selBar .r2 button{flex:1;padding:12px 4px;border-radius:16px;background:var(--s2);font-size:13px;font-weight:800}
 #selBar .r2 button.dl{background:#ff5470;color:#fff}
 #selBar .r2 button[disabled]{opacity:.35}
@@ -299,13 +307,14 @@ html.light{--bg:#f3f5f9;--s1:#ffffff;--s2:#e4e8f0;--tx:#10131a;--mu:#5b6578}
 <div id="viewer" class="layer">
   <div class="bar">
     <button class="ib" id="vClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="ttl" id="vTitle"></div><div style="display:flex;gap:6px"><button class="ib" id="vFav" aria-label="Favorite" style="width:42px;font-size:22px">&#9825;</button><button class="ib" id="vInfo" aria-label="Details" style="width:42px;font-size:18px;font-weight:800">i</button></div>
+    <div class="ttl" id="vTitle"></div><div style="display:flex;gap:6px"><button class="ib" id="vFav" aria-label="Favorite" style="width:42px;font-size:22px">&#9825;</button><button class="ib" id="vMore" aria-label="More" style="width:42px;font-size:22px;font-weight:800">&#8942;</button><button class="ib" id="vInfo" aria-label="Details" style="width:42px;font-size:18px;font-weight:800">i</button></div>
   </div>
   <div class="vimg"><img id="vImg" alt=""><button class="nav l" id="vPrev">&lsaquo;</button><button class="nav r" id="vNext">&rsaquo;</button><div class="play hidden" id="vPlay" style="cursor:pointer"></div></div>
   <div class="vact" id="vAct"></div>
 </div>
 
-<div id="selBar"><div class="r1"><b id="selN"></b><button id="selAll">Select all</button><button id="selMore">More</button><button id="selX">Cancel</button></div><div class="r2"><button id="selCopy">Copy</button><button id="selMove">Move</button><button id="selRen">Rename</button><button class="dl" id="selDel">Delete</button></div></div>
+<div id="selBar"><div class="r1"><b id="selN"></b><button id="selAll">Select all</button><button id="selMore">More</button><button id="selX">Cancel</button></div><div class="r2"><button id="selCopy">Copy</button><button id="selCut">Cut</button><button id="selMove">Move</button><button id="selRen">Rename</button><button class="dl" id="selDel">Delete</button></div><div class="r3"><button id="selShare">Share</button><button id="selFav">Favorite</button><button id="selAlb">Album</button><button id="selCopyTo">Copy to...</button></div></div>
+<div id="cbBar"><b id="cbT"></b><button id="cbPaste">Paste</button><button id="cbX">Cancel</button></div>
 <div id="busy"><div id="busyT">Working...</div></div>
 <div id="modal"><div class="box" id="mBox"></div></div>
 <div id="toast"></div>
@@ -366,6 +375,7 @@ function grid(box,list,tap,opts){
       if(S.exp[it.k])b.appendChild(el('i','cp','\u2713'));
       if(opts.dots&&S.assign[it.k])b.appendChild(el('i','dot '+S.assign[it.k].c));
       b.dataset.k=it.k;
+      if(window.cbCut&&cbCut(it.k)){b.classList.add('cut');b.appendChild(el('i','ctag','\u2702'))}
       if(SEL.on&&SEL.set.has(it.k)){b.classList.add('sel');b.appendChild(el('i','ck','\u2713'))}
       let lt=null,lp=false;
       let tx=0,ty=0;
@@ -872,7 +882,6 @@ function selItems(){return [...SEL.set].map(k=>map.get(k)).filter(Boolean)}
 $('#selX').onclick=exitSel;
 $('#selAll').onclick=()=>{if(SEL.set.size>=SEL.list.length&&SEL.list.length){SEL.set.clear();exitSel();return}SEL.list.forEach(it=>SEL.set.add(it.k));markSel();updSel()};
 $('#selDel').onclick=()=>actDelete(selItems());
-$('#selCopy').onclick=()=>actDest('copy',selItems());
 $('#selMove').onclick=()=>actDest('move',selItems());
 $('#selRen').onclick=()=>{const a=selItems();if(a.length===1)actRename(a[0])};
 const OP={busy:false};
@@ -923,7 +932,7 @@ function labelOnly(list,c,aid){
 function runOp(op,list,dest,name){
   if(OP.busy)return;
   if(!(window.Android&&Android.fileOp)){toast('This needs the newest app');return}
-  Object.assign(OP,{busy:true,op:op,dest:dest,name:name,ok:new Set(),fail:new Set(),removed:new Set(),total:list.length});
+  Object.assign(OP,{busy:true,op:op,dest:dest,name:name,ok:new Set(),fail:new Set(),skip:new Set(),removed:new Set(),total:list.length});
   $('#busyT').textContent=({delete:'Deleting',copy:'Copying',move:'Moving',rename:'Renaming'})[op]+' '+list.length+' item'+(list.length===1?'':'s')+'...';
   $('#busy').style.display='grid';
   try{Android.fileOp(JSON.stringify({op:op,items:list.map(it=>({k:it.k,v:it.v,n:it.n||'file'})),dest:dest,name:name}))}catch(e){OP.busy=false;$('#busy').style.display='none';toast('Could not start')}
@@ -948,7 +957,8 @@ window.fileOpDone=function(){
   if($('#viewer').style.visibility==='visible'&&V.list){V.list=V.list.filter(x=>!OP.removed.has(x.k));if(!V.list.length)closeViewer();else{if(V.i>=V.list.length)V.i=V.list.length-1;showV()}}
   if(A.open){A.q=A.q.filter(x=>!OP.removed.has(x.k)&&!(OP.op==='rename'&&false));setCard()}
   const w=({delete:'deleted',copy:'copied',move:'moved',rename:'renamed'})[OP.op];
-  toast(n+' '+w+(f?', '+f+' failed (left as they were)':''));
+  {const sk=OP.skip.size;toast(n+' '+w+(sk?', '+sk+' skipped':'')+(f?', '+f+' failed (left as they were)':''))}
+  if(window.cbDone)cbDone();
 };
 ['#cMore','#crow'].forEach(q=>{$(q).addEventListener('pointerdown',e=>e.stopPropagation());$(q).addEventListener('pointerup',e=>e.stopPropagation())});
 $('#cDel').onclick=()=>{const it=A.q[0];if(it)actDelete([it])};
@@ -998,7 +1008,7 @@ $('#usbBox').onclick=openUsb;
 setInterval(pollUsb,15000);pollUsb();
 
 /* ---------- over-the-air updates ---------- */
-const UI_VERSION='20261206-062823';
+const UI_VERSION='20261206-063524';
 window.otaReady=function(v,needApk){
   if(needApk){showModal('<h3>New app file needed</h3><p>This update needs a new Gallery app file. Ask Instinct for the new link and install it once.</p><div class="row"><button class="btn" id="mo">OK</button></div>');$('#mo').onclick=hideModal;return}
   showModal('<h3>Update available</h3><p>A new version of Gallery is ready. It takes a few seconds. Your albums and sorting stay.</p><div class="row"><button class="btn alt" id="mx">Later</button><button class="btn" id="mo">Update now</button></div>');
@@ -1007,7 +1017,7 @@ window.otaReady=function(v,needApk){
 };
 window.otaNone=()=>toast('You have the latest version');
 window.otaFail=()=>toast('Could not check. Is the internet on?');
-(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.1 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
+(function(){let a='?';try{a=Android.apkBuild()}catch(e){}$('#ver').textContent='v11.2 \u00b7 app '+a+' \u00b7 screens '+UI_VERSION})();
 $('#upd').onclick=()=>{toast('Checking...');try{Android.checkUpdate(UI_VERSION,true)}catch(e){}};
 
 /* ---------- init ---------- */
@@ -1162,6 +1172,70 @@ $('#tSet').onclick=openSettings;
 })();
 applyCfg();
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyCfg)}catch(e){}
+
+/* ---------- stage 2: clipboard, share, album, menu ---------- */
+let CB=null;
+window.cbCut=k=>!!(CB&&CB.op==='cut'&&CB.set.has(k));
+function cbMark(){document.querySelectorAll('.cell[data-k]').forEach(b=>{const on=cbCut(b.dataset.k);b.classList.toggle('cut',on);const t=b.querySelector('.ctag');if(on&&!t)b.appendChild(el('i','ctag','\u2702'));if(!on&&t)t.remove()})}
+function cbRender(){
+  const bar=$('#cbBar');
+  if(!CB||!CB.items.length){CB=null;bar.style.display='none';cbMark();return}
+  CB.set=new Set(CB.items.map(i=>i.k));
+  $('#cbT').textContent=CB.items.length+' item'+(CB.items.length===1?'':'s')+(CB.op==='cut'?' cut':' copied');
+  bar.style.display='flex';cbMark();
+}
+function cbSet(op,list){if(!list.length)return;CB={op:op,items:list.slice()};exitSel();cbRender();toast((op==='cut'?'Cut ':'Copied ')+list.length+'. Open a place and tap Paste.')}
+$('#cbX').onclick=()=>{CB=null;cbRender();toast('Clipboard cleared')};
+$('#cbPaste').onclick=()=>pasteFlow();
+function pasteFlow(){
+  if(!CB||!CB.items.length)return;
+  const cut=CB.op==='cut',op=cut?'move':'copy',verb=cut?'Move':'Copy',list=CB.items.slice(),opts=[];
+  const fire=(d,dup)=>{d.dup=dup;if(OP.busy){toast('Wait for the current job');return}OP.fromClip=true;runOp(op,list,d,'')};
+  const go=(d,label)=>sheet('If a file with the same name is in '+label,[['Keep both',()=>fire(d,'keep')],['Replace',()=>fire(d,'replace')],['Skip',()=>fire(d,'skip')]]);
+  ['P','W'].forEach(c=>{
+    opts.push(['Paste into '+NAME[c],()=>go({type:'phone',cat:NAME[c],album:'',c:c,aid:null},NAME[c])]);
+    albumsOf(c).forEach(a=>opts.push(['Paste into '+NAME[c]+' / '+a.name,()=>go({type:'phone',cat:NAME[c],album:a.name,c:c,aid:a.id},NAME[c]+' / '+a.name)]));
+  });
+  if(usbHere())opts.push(['Paste into USB drive',()=>go({type:'usb',cat:'',album:''},'the USB drive')]);
+  sheet('Paste '+list.length+' item'+(list.length===1?'':'s')+(cut?' (move)':' (copy)'),opts);
+}
+window.fileOpSkip=function(k){if(OP.busy)OP.skip.add(k)};
+window.cbDone=function(){
+  if(OP.fromClip){OP.fromClip=false;
+    if(CB&&CB.op==='cut')CB.items=CB.items.filter(x=>!OP.ok.has(x.k)||OP.fail.has(x.k));
+    cbRender();
+  }
+};
+window.nativeMsg=m=>toast(m);
+/* share, favorite, album helpers */
+function shareList(list){
+  if(!list.length)return;
+  try{if(list.length===1&&Android.shareItem){Android.shareItem(list[0].k,!!list[0].v);return}
+    if(Android.shareMany){Android.shareMany(JSON.stringify(list.map(i=>i.k)));return}}catch(e){}
+  toast('Share needs the newest app (Gallery_12)');
+}
+function favList(list){if(!list.length)return;const all=list.every(i=>S.fav[i.k]);list.forEach(i=>{if(all)delete S.fav[i.k];else S.fav[i.k]=1});save();toast(all?'Removed from favorites':'Added to favorites ('+list.length+')');renderHome();if($('#viewer').style.visibility==='visible')showV()}
+function albumList(list){
+  if(!list.length)return;const o=[];
+  ['P','W'].forEach(c=>{o.push([NAME[c]+' (no album)',()=>labelOnly(list,c,null)]);albumsOf(c).forEach(a=>o.push([NAME[c]+' / '+a.name,()=>labelOnly(list,c,a.id)]))});
+  sheet('Add to album (label only, files stay)',o);
+}
+$('#selCopy').onclick=()=>cbSet('copy',selItems());
+$('#selCut').onclick=()=>cbSet('cut',selItems());
+$('#selShare').onclick=()=>shareList(selItems());
+$('#selFav').onclick=()=>favList(selItems());
+$('#selAlb').onclick=()=>albumList(selItems());
+$('#selCopyTo').onclick=()=>actDest('copy',selItems());
+/* three-dot menu in viewer */
+$('#vMore').onclick=()=>{
+  const it=V.list[V.i];if(!it)return;
+  const o=[['Share',()=>shareList([it])],['Copy',()=>cbSet('copy',[it])],['Cut',()=>cbSet('cut',[it])],['Move to...',()=>actDest('move',[it])],['Rename',()=>actRename(it)],
+    [S.fav[it.k]?'Remove from favorites':'Add to favorites',()=>favList([it])],['Add to album',()=>albumList([it])],['File details',()=>showDetails(it)]];
+  if(it.v){o.push(['Play',()=>playVid(it.k,V.list)]);o.push(['Extract thumbnail',()=>{try{if(Android.extractThumb){Android.extractThumb(it.k);toast('Saving thumbnail...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}])}
+  else o.push(['Set as wallpaper',()=>{try{if(Android.setWallpaper){Android.setWallpaper(it.k);toast('Setting wallpaper...');return}}catch(e){}toast('Needs the newest app (Gallery_12)')}]);
+  o.push(['Delete',()=>actDelete([it]),1]);
+  sheet('Options',o);
+};
 
 window.reloadMedia();
 try{Android.uiOk();setTimeout(()=>Android.checkUpdate(UI_VERSION,false),2500)}catch(e){}
